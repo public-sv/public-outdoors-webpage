@@ -4,11 +4,14 @@ import {
   type QuoteDocument,
   type QuoteDocumentItem,
 } from './quote'
+import { footerIconImages } from './footerIconImages'
+import { publicLogoImage } from './publicLogoImage'
 
 export interface QuotePdfEntry {
   locationName: string
   name: string
   price: number
+  quantity?: number
   url: string
 }
 
@@ -36,15 +39,48 @@ interface PdfPage {
 
 const pageWidth = 612
 const pageHeight = 792
-const background = '0.106 0.094 0.098'
+const background = '0.137255 0.121569 0.12549'
 const white = '0.98 0.98 0.98'
 const muted = '0.78 0.76 0.77'
 const red = '0.97 0.035 0.075'
-const blue = '0.09 0.67 0.91'
-const green = '0.23 0.82 0.18'
 const tableBottom = 190
 const rowLineHeight = 10
 const minimumRowHeight = 28
+const footerSocialLinks = [
+  {
+    icon: 'linkedin',
+    iconX: 145,
+    label: 'Public Outdoors',
+    labelX: 163,
+    url: 'https://www.linkedin.com/company/publicoutdoors/',
+  },
+  {
+    icon: 'facebook',
+    iconX: 265,
+    label: 'Public Outdoors',
+    labelX: 281,
+    url: 'https://www.facebook.com/publicoutdoors1',
+  },
+  {
+    icon: 'instagram',
+    iconX: 385,
+    label: 'publicoutdoors',
+    labelX: 403,
+    url: 'https://www.instagram.com/publicoutdoors?utm_source=ig_web_button_share_sheet&avpt=ZDNlZDc0MzIxNw==',
+  },
+] as const
+const footerWebsiteLink = {
+  iconX: 480,
+  label: 'publicoutdoors.com',
+  labelX: 498,
+  url: 'https://publicoutdoors.com',
+} as const
+const footerWhatsappLink = {
+  iconX: 35,
+  label: '(503) 2264-5458',
+  labelX: 53,
+  url: 'https://wa.me/50322645458',
+} as const
 
 function addDays(isoDate: string, days: number) {
   const date = new Date(isoDate)
@@ -113,6 +149,10 @@ function fillRect(x: number, y: number, width: number, height: number, color: st
   return `${color} rg ${x} ${y} ${width} ${height} re f\n`
 }
 
+function strokeRect(x: number, y: number, width: number, height: number, color: string) {
+  return `${color} RG 0.3 w ${x} ${y} ${width} ${height} re S\n`
+}
+
 function wrapText(value: string, maxLength: number) {
   const normalized = value.trim().replace(/\s+/g, ' ')
   if (!normalized) return []
@@ -156,26 +196,63 @@ function money(value: number) {
   }).format(value)}`
 }
 
+function itemQuantity(item: QuoteDocumentItem) {
+  return Number.isInteger(item.quantity) && Number(item.quantity) > 0
+    ? Number(item.quantity)
+    : 1
+}
+
 function drawBrand() {
-  let stream = ''
-  stream += 'q 0.78 0 0 -0.78 68 715 cm\n'
-  stream += `${blue} rg 43.0353 26.6296 m 44.4875 2.77441 l 34.9963 4.44748 l 35.902 16.4822 l 31.1837 39.0645 l 29.9401 43.0015 l 37.3543 37.6176 l 43.0353 26.6296 l h f\n`
-  stream += `${green} rg 37.3544 37.6178 m 21.248 49.1966 l 21.248 49.1966 19.4579 39.5513 31.8109 31.1765 c 36.144 30.2517 37.3556 37.6189 37.3556 37.6189 c 37.3544 37.6178 l h f\n`
-  stream += `${red} rg 0 46.4197 m 0 46.4197 3.40361 27.4772 22.162 26.1996 c 12.6293 18.3623 l 15.3678 2.7624 l 33.3853 0 l 43.0354 26.6294 l 37.3544 37.6174 l 8.36617 44.4104 l 0 46.4197 l h f\n`
-  stream += 'Q\n'
-  stream += textLine('PUBLIC', 108, 688, 31, 'F2')
-  stream += textLine('Espacios únicos para elevar tu marca', 110, 675, 7.5, 'F1', muted)
-  return stream
+  return 'q 280 0 0 80 50 650 cm /Logo Do Q\n'
+}
+
+function drawFooterIcon(icon: keyof typeof footerIconImages, x: number, y: number) {
+  const resourceName = icon[0].toUpperCase() + icon.slice(1)
+  return `q 14 0 0 14 ${x} ${y} cm /Footer${resourceName} Do Q\n`
+}
+
+function drawSocialIcon(icon: (typeof footerSocialLinks)[number]['icon'], x: number, y: number) {
+  return drawFooterIcon(icon, x, y)
 }
 
 function drawFooter() {
-  let stream = ''
-  stream += textLine('(503) 2264-5458', 50, 24, 8, 'F1', muted)
-  stream += textLine('LinkedIn  Public Outdoors', 149, 24, 8, 'F1', muted)
-  stream += textLine('Facebook  Public Outdoors', 284, 24, 8, 'F1', muted)
-  stream += textLine('Instagram  publicoutdoors', 422, 24, 8, 'F1', muted)
-  stream += textLine('publicoutdoors.com', 438, 48, 15, 'F2')
+  let stream = drawFooterIcon('whatsapp', footerWhatsappLink.iconX, 18)
+  stream += textLine(footerWhatsappLink.label, footerWhatsappLink.labelX, 23, 8, 'F1')
+  footerSocialLinks.forEach(({ icon, iconX, label, labelX }) => {
+    stream += drawSocialIcon(icon, iconX, 18)
+    stream += textLine(label, labelX, 23, 8, 'F2')
+  })
+  stream += drawFooterIcon('globe', footerWebsiteLink.iconX, 18)
+  stream += textLine(footerWebsiteLink.label, footerWebsiteLink.labelX, 23, 8, 'F2')
   return stream
+}
+
+function footerLinks(): PdfLink[] {
+  const socialLinks: PdfLink[] = footerSocialLinks.map(({ iconX, label, labelX, url }) => ({
+    rect: [iconX, 17, labelX + estimatedTextWidth(label, 8, 'F2'), 34],
+    url,
+  }))
+  return [
+    {
+      rect: [
+        footerWhatsappLink.iconX,
+        17,
+        footerWhatsappLink.labelX + estimatedTextWidth(footerWhatsappLink.label, 8, 'F1'),
+        34,
+      ],
+      url: footerWhatsappLink.url,
+    },
+    ...socialLinks,
+    {
+      rect: [
+        footerWebsiteLink.iconX,
+        17,
+        footerWebsiteLink.labelX + estimatedTextWidth(footerWebsiteLink.label, 8, 'F2'),
+        34,
+      ],
+      url: footerWebsiteLink.url,
+    },
+  ]
 }
 
 function drawPageHeader(quote: QuoteDocument, pageIndex: number, pageCount: number) {
@@ -208,16 +285,18 @@ function drawCustomer(quote: QuoteDocument) {
     })
   }
 
-  return { stream, tableY: y - 24 }
+  return { stream, tableY: y - 36 }
 }
 
 function drawTableHeader(y: number) {
+  const fontSize = 8.5
   let stream = fillRect(72, y, 476, 30, red)
-  stream += textLine('Medio', 84, y + 10, 10, 'F2')
-  stream += textCenter('Descripción', 334, y + 16, 9.5, 'F2')
-  stream += textCenter('Campaña', 334, y + 5, 9.5, 'F2')
-  stream += textCenter('Total Estimado', 493, y + 16, 8.8, 'F2')
-  stream += textCenter('US$', 493, y + 5, 8.8, 'F2')
+  stream += textLine('Medio', 84, y + 10, fontSize, 'F2')
+  stream += textCenter('Descripción', 320, y + 16, fontSize, 'F2')
+  stream += textCenter('Campaña', 320, y + 5, fontSize, 'F2')
+  stream += textCenter('Cantidad', 447, y + 10, fontSize, 'F2')
+  stream += textCenter('Precio mensual', 511, y + 16, fontSize, 'F2')
+  stream += textCenter('US$', 511, y + 5, fontSize, 'F2')
   return stream
 }
 
@@ -236,6 +315,8 @@ function itemLayout(item: QuoteDocumentItem) {
 function drawItem(item: QuoteDocumentItem, topY: number, height?: number) {
   const layout = itemLayout(item)
   const rowHeight = height ?? layout.height
+  const quantity = itemQuantity(item)
+  const unitPrice = item.lineTotal / quantity
   let stream = ''
 
   layout.mediumLines.forEach((line, index) => {
@@ -245,9 +326,10 @@ function drawItem(item: QuoteDocumentItem, topY: number, height?: number) {
     const lineOffset = layout.mediumLines.length + index
     stream += textLine(line, 82, topY - 13 - lineOffset * rowLineHeight, 7.8, 'F1', muted)
   })
-  stream += textRight(money(item.lineTotal), 540, topY - 13, 8.2, 'F2')
+  stream += textCenter(String(quantity), 447, topY - 13, 8.2, 'F2')
+  stream += textRight(money(unitPrice), 540, topY - 13, 8.2, 'F2')
   stream += `${muted} RG 0.3 w 78 ${topY - rowHeight} m 220 ${topY - rowHeight} l S\n`
-  stream += `${muted} RG 0.3 w 438 ${topY - rowHeight} m 542 ${topY - rowHeight} l S\n`
+  stream += `${muted} RG 0.3 w 420 ${topY - rowHeight} m 542 ${topY - rowHeight} l S\n`
 
   return { height: rowHeight, stream }
 }
@@ -257,10 +339,11 @@ function drawCampaignDescription(lines: string[], topY: number, bottomY: number)
 
   const lineHeight = 11
   const textHeight = (lines.length - 1) * lineHeight
-  let y = (topY + bottomY) / 2 + textHeight / 2 - 3
-  let stream = ''
+  const contentTopY = topY - 5
+  let y = (contentTopY + bottomY) / 2 + textHeight / 2 - 3
+  let stream = strokeRect(220, bottomY, 200, topY - bottomY, muted)
   lines.forEach((line) => {
-    stream += textCenter(line, 334, y, 8.5)
+    stream += textCenter(line, 320, y, 8.5)
     y -= lineHeight
   })
   return stream
@@ -335,7 +418,7 @@ function paginateItems(
 
 function buildPages(quote: QuoteDocument) {
   const customer = drawCustomer(quote)
-  const campaignLines = wrapText(quote.campaign.idea, 36)
+  const campaignLines = wrapText(quote.campaign.idea, 32)
   const campaignDescriptionHeight = campaignLines.length * 11 + 20
   const itemPages = paginateItems(
     quote.items,
@@ -370,13 +453,14 @@ function buildPages(quote: QuoteDocument) {
       }
       cursorY -= rendered.height
     })
-    stream += drawCampaignDescription(campaignLines, tableY - 5, tableY - 5 - contentHeight)
+    stream += drawCampaignDescription(campaignLines, tableY, tableY - 5 - contentHeight)
 
     if (lastPage) {
       stream += drawTotals(quote)
       stream += drawTerms(quote)
     }
     stream += drawFooter()
+    links.push(...footerLinks())
 
     return { links, stream }
   })
@@ -390,6 +474,11 @@ function latin1Bytes(value: string) {
   return bytes
 }
 
+function imageXObject(image: { data: string; height: number; width: number }) {
+  const data = atob(image.data)
+  return `<< /Type /XObject /Subtype /Image /Width ${image.width} /Height ${image.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ${data.length} >>\nstream\n${data}\nendstream`
+}
+
 function createPdfBlob(pages: PdfPage[]) {
   const objects = new Map<number, string>()
   const pageReferences: string[] = []
@@ -397,10 +486,16 @@ function createPdfBlob(pages: PdfPage[]) {
   objects.set(1, '<< /Type /Catalog /Pages 2 0 R >>')
   objects.set(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>')
   objects.set(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>')
+  objects.set(5, imageXObject(publicLogoImage))
+  objects.set(6, imageXObject(footerIconImages.whatsapp))
+  objects.set(7, imageXObject(footerIconImages.linkedin))
+  objects.set(8, imageXObject(footerIconImages.facebook))
+  objects.set(9, imageXObject(footerIconImages.instagram))
+  objects.set(10, imageXObject(footerIconImages.globe))
 
-  let nextAnnotationObject = 5 + pages.length * 2
+  let nextAnnotationObject = 11 + pages.length * 2
   pages.forEach(({ links, stream }, index) => {
-    const pageObject = 5 + index * 2
+    const pageObject = 11 + index * 2
     const streamObject = pageObject + 1
     const annotationReferences = links.map((link) => {
       const annotationObject = nextAnnotationObject
@@ -417,7 +512,7 @@ function createPdfBlob(pages: PdfPage[]) {
     pageReferences.push(`${pageObject} 0 R`)
     objects.set(
       pageObject,
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${streamObject} 0 R${annotations} >>`,
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << /Logo 5 0 R /FooterWhatsapp 6 0 R /FooterLinkedin 7 0 R /FooterFacebook 8 0 R /FooterInstagram 9 0 R /FooterGlobe 10 0 R >> >> /Contents ${streamObject} 0 R${annotations} >>`,
     )
     objects.set(streamObject, `<< /Length ${latin1Bytes(stream).length} >>\nstream\n${stream}endstream`)
   })
@@ -462,12 +557,19 @@ export function quoteDocumentFromPdfOptions(options: QuotePdfOptions): QuoteDocu
       phone: options.customerPhone,
     },
     campaign: { idea: options.campaignIdea },
-    items: options.entries.map((entry) => ({
-      medium: entry.name,
-      locationName: entry.locationName,
-      lineTotal: entry.price,
-      url: entry.url,
-    })),
+    items: options.entries.map((entry) => {
+      const quantity = Number.isInteger(entry.quantity) && Number(entry.quantity) > 0
+        ? Number(entry.quantity)
+        : 1
+
+      return {
+        medium: entry.name,
+        locationName: entry.locationName,
+        quantity,
+        lineTotal: entry.price * quantity,
+        url: entry.url,
+      }
+    }),
   }
 }
 

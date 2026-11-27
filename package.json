@@ -10,6 +10,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "pdf:sample": "node --experimental-strip-types --import ./scripts/register-typescript-loader.mjs ./scripts/generate-quote-pdf-sample.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "check": "npm run lint && npm run typecheck && npm run build"

@@ -37,11 +37,13 @@ Content-Type: application/json
   "selections": [
     {
       "locationId": "las-ramblas-santa-tecla",
-      "spaceId": "cilindros-fijos-las-ramblas-santa-tecla-fix-cil-ram"
+      "spaceId": "cilindros-fijos-las-ramblas-santa-tecla-fix-cil-ram",
+      "quantity": 2
     },
     {
       "locationId": "las-ramblas-santa-ana",
-      "spaceId": "cilindros-fijos-las-ramblas-santa-ana-fix-cil-sa"
+      "spaceId": "cilindros-fijos-las-ramblas-santa-ana-fix-cil-sa",
+      "quantity": 1
     }
   ]
 }
@@ -53,10 +55,13 @@ Required:
 - `customer.email`
 - `campaign.idea`
 - At least one valid `locationId` and `spaceId` pair
+- A positive integer `quantity` for each selection
 
 Optional:
 
 - `customer.phone`
+
+For backward compatibility, a missing `quantity` is treated as `1`.
 
 The frontend does not send prices or totals.
 
@@ -85,12 +90,14 @@ object to the PDF renderer:
     {
       "medium": "Cilindro fijo",
       "locationName": "Las Ramblas Santa Tecla",
-      "lineTotal": 250,
+      "quantity": 2,
+      "lineTotal": 500,
       "url": "https://publicoutdoors.com/disponibilidad?catalog=location&location=las-ramblas-santa-tecla&space=cilindros-fijos-las-ramblas-santa-tecla-fix-cil-ram"
     },
     {
       "medium": "Cilindro fijo",
       "locationName": "Las Ramblas Santa Ana",
+      "quantity": 1,
       "lineTotal": 235,
       "url": "https://publicoutdoors.com/disponibilidad?catalog=location&location=las-ramblas-santa-ana&space=cilindros-fijos-las-ramblas-santa-ana-fix-cil-sa"
     }
@@ -106,14 +113,16 @@ The backend is responsible for:
 
 - Validating the selected catalog IDs
 - Creating the quote ID and dates
-- Providing the official media names, location names, and prices
-- Calculating each `lineTotal`, subtotal, tax, and total
+- Providing the official media names, location names, and unit prices
+- Calculating each `lineTotal` as quantity multiplied by unit price, plus the
+  subtotal, tax, and total
 - Generating and privately storing the final PDF
 
-The item object intentionally contains only `medium`, `locationName`,
-`lineTotal`, and the optional `url`. The PDF displays `campaign.idea` once as
-the general campaign description instead of repeating a description for every
-selected space.
+The item object contains `medium`, `locationName`, `quantity`, `lineTotal`, and
+the optional `url`. The PDF derives the unit price from `lineTotal / quantity`
+and displays quantity and unit price in separate columns. It displays
+`campaign.idea` once inside a bordered, merged campaign-description column
+instead of repeating a description for every selected space.
 
 ## API response
 
@@ -161,7 +170,7 @@ temporary share URL must both reference that stored object.
   all media rows on the page.
 - Long media names, locations, and campaign descriptions wrap instead of being
   truncated.
-- The table header displays `Total Estimado US$`.
+- The table has separate `Cantidad` and `Precio mensual US$` columns.
 - `SUBTOTAL`, `IVA`, and `TOTAL ESTIMADO` are aligned without displaying the
   tax rate.
 - Customer email is displayed below the name. Phone is displayed only when it

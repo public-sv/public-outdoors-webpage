@@ -297,6 +297,29 @@
 
 .collection-heading__intro { width: 100%; }
 
+.collection--innovaciones .collection-heading__intro {
+  width: fit-content;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.collection--innovaciones .collection-heading__title-mask {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.collection--innovaciones .collection-heading__details {
+  width: 100%;
+  contain: inline-size;
+}
+
+.collection--innovaciones .collection-heading__actions {
+  width: 100%;
+  contain: inline-size;
+}
+
 .collection--indoor .collection-heading__intro {
   width: fit-content;
   max-width: 100%;
@@ -530,6 +553,12 @@
     border-color .3s ease,
     color .3s ease,
     transform .35s cubic-bezier(.2, .8, .2, 1);
+}
+
+.collection-heading__contact {
+  border-color: color-mix(in srgb, var(--collection-accent) 58%, transparent);
+  background: color-mix(in srgb, var(--collection-accent) 8%, transparent);
+  color: #f7f5ef;
 }
 
 .collection-heading__availability-label {

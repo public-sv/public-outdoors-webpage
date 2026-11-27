@@ -3,12 +3,15 @@ import { createPortal } from 'react-dom'
 import { gsap, useGSAP } from '../animation/gsap'
 import { prefersReducedMotion } from '../animation/motion'
 import { AvailabilitySelectionIcon } from './AvailabilitySelectionIcon'
+import { ContactEmailComposer } from './ContactEmailComposer'
 import {
+  availabilityQuantityLimit,
   availableMediaCategories,
   type AvailabilityCatalog,
   type AvailabilityLocation,
   type AvailabilitySpace,
 } from '../data/availability'
+import { projectCollections } from '../data/projects'
 
 interface TransitionOrigin {
   x: number
@@ -28,10 +31,13 @@ interface AvailabilityCatalogModalProps {
   context: AvailabilityCatalogModalContext
   detailKey: string | null
   selectedKeys: Set<string>
+  quantities: Record<string, number>
   onClose: () => void
+  onContact: () => void
   onDetailChange: (next: string | null) => void
   onOpenSelection: () => void
   onSelectedKeysChange: (next: Set<string>) => void
+  onQuantityChange: (key: string, quantity: number) => void
 }
 
 interface CatalogEntry {
@@ -80,10 +86,13 @@ export function AvailabilityCatalogModal({
   context,
   detailKey,
   selectedKeys,
+  quantities,
   onClose,
+  onContact,
   onDetailChange,
   onOpenSelection,
   onSelectedKeysChange,
+  onQuantityChange,
 }: AvailabilityCatalogModalProps) {
   const panel = useRef<HTMLElement>(null)
   const detailMotion = useRef<HTMLDivElement>(null)
@@ -99,6 +108,8 @@ export function AvailabilityCatalogModal({
   const [quantityFilter, setQuantityFilter] = useState<QuantityFilter>('all')
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [collapsedDetailKey, setCollapsedDetailKey] = useState<string | null>(null)
+  const [draftQuantities, setDraftQuantities] = useState<Record<string, number>>({})
+  const [inquiryEntry, setInquiryEntry] = useState<CatalogEntry | null>(null)
 
   const category = availableMediaCategories.find(
     (item) => item.id === context.itemId,
@@ -177,13 +188,21 @@ export function AvailabilityCatalogModal({
     })
   }, [categoryFilter, context.view, entries, maxPrice, minPrice, quantityFilter, searchTerm])
   const activeEntry = entries.find((entry) => entryKey(entry) === detailKey) ?? null
+  const activeQuantityLimit = activeEntry
+    ? availabilityQuantityLimit(activeEntry.space)
+    : 0
   const detailInfoCollapsed = detailKey !== null && collapsedDetailKey === detailKey
   const title = context.view === 'locations'
     ? location?.name ?? 'Disponibilidad'
     : `Medios ${category?.name ?? ''}`
+  const innovationsDescription = projectCollections.find(
+    (collection) => collection.id === 'innovaciones',
+  )?.description ?? ''
   const description = context.view === 'locations'
     ? location?.description ?? ''
-    : `Explora los espacios ${category?.name.toLocaleLowerCase('es') ?? ''} disponibles en nuestras ubicaciones.`
+    : context.itemId === 'innovations'
+      ? innovationsDescription
+      : `Explora los espacios ${category?.name.toLocaleLowerCase('es') ?? ''} disponibles en nuestras ubicaciones.`
   const filtersActive = searchTerm.trim() !== ''
     || minPrice !== priceBounds.min
     || maxPrice !== priceBounds.max
@@ -195,6 +214,24 @@ export function AvailabilityCatalogModal({
     setPriceRange([null, null])
     setQuantityFilter('all')
     setCategoryFilter('all')
+  }
+
+  const quantityForEntry = (entry: CatalogEntry) => {
+    const key = entryKey(entry)
+    const maximum = availabilityQuantityLimit(entry.space)
+    if (maximum === 0) return 1
+    return Math.min(Math.max(draftQuantities[key] ?? quantities[key] ?? 1, 1), maximum)
+  }
+
+  const setEntryQuantity = (entry: CatalogEntry, quantity: number) => {
+    const maximum = availabilityQuantityLimit(entry.space)
+    if (maximum === 0) return
+    const next = Math.min(Math.max(Math.trunc(quantity), 1), maximum)
+    setDraftQuantities((current) => ({ ...current, [entryKey(entry)]: next }))
+  }
+
+  const commitEntryQuantity = (entry: CatalogEntry) => {
+    onQuantityChange(entryKey(entry), quantityForEntry(entry))
   }
 
   const toggleSelection = (entry: CatalogEntry) => {
@@ -376,6 +413,8 @@ export function AvailabilityCatalogModal({
   })
 
   const addToSelection = (entry: CatalogEntry) => {
+    if (entry.space.available <= 0) return
+
     contextSafe(() => {
       const source = document.querySelector<HTMLImageElement>(
         '.availability-space-detail figure img',
@@ -384,6 +423,7 @@ export function AvailabilityCatalogModal({
         '.availability-catalog-modal__selection-trigger',
       )
 
+      commitEntryQuantity(entry)
       toggleSelection(entry)
       setCollapsedDetailKey(null)
       onDetailChange(null)
@@ -577,7 +617,31 @@ export function AvailabilityCatalogModal({
         <div className="availability-catalog-modal__content">
           <header className="availability-catalog-modal__hero">
             <h2 id="availability-catalog-title">{title}</h2>
-            <p>{description}</p>
+            <p className={context.view === 'categories' && context.itemId === 'innovations'
+              ? 'is-innovation-description'
+              : undefined}
+            >
+              {description}
+            </p>
+            {context.view === 'categories' && context.itemId === 'innovations' && (
+              <section
+                className="availability-catalog-modal__innovation-note"
+                aria-label="Innovaciones a la medida"
+              >
+                <div className="availability-catalog-modal__innovation-heading">
+                  <h3>Si todavía no existe, lo creamos juntos.</h3>
+                </div>
+                <div className="availability-catalog-modal__innovation-copy">
+                  <p>
+                    Las innovaciones no tienen límites. Cuéntanos qué quieres
+                    transformar y crearemos una solución a tu medida.
+                  </p>
+                  <button type="button" onClick={onContact}>
+                    Hablemos de tu idea <span aria-hidden="true">↗</span>
+                  </button>
+                </div>
+              </section>
+            )}
           </header>
 
           <section
@@ -817,10 +881,60 @@ export function AvailabilityCatalogModal({
                 <div className="availability-space-detail__availability"><i className={availabilityTone(activeEntry.space.available)} aria-hidden="true" />{availabilityLabel(activeEntry.space.available)}</div>
                 <div className="availability-space-detail__price">{formatPrice.format(activeEntry.space.price)} <small>/ {activeEntry.space.price_label}</small></div>
                 <p className="availability-space-detail__note">USD · Tarifa mensual sin IVA.<br />Cantidades según inventario; confirmar disponibilidad.</p>
+                {(activeEntry.space.total_quantity ?? 1) > 1 && (
+                  <div className="availability-space-detail__quantity-block">
+                    <div>
+                      <strong>Cantidad</strong>
+                      <span>
+                        Máximo disponible: {activeQuantityLimit}{' '}
+                        {activeQuantityLimit === 1 ? 'unidad' : 'unidades'}
+                      </span>
+                    </div>
+                    {activeQuantityLimit > 0 ? (
+                      <div className="availability-space-detail__quantity">
+                        <button
+                          type="button"
+                          aria-label={`Reducir cantidad de ${activeEntry.space.name}`}
+                          disabled={quantityForEntry(activeEntry) <= 1}
+                          onClick={() => setEntryQuantity(activeEntry, quantityForEntry(activeEntry) - 1)}
+                        >−</button>
+                        <label>
+                          <span>Cantidad de {activeEntry.space.name}</span>
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            max={activeQuantityLimit}
+                            step={1}
+                            value={quantityForEntry(activeEntry)}
+                            onChange={(event) => {
+                              const next = event.currentTarget.valueAsNumber
+                              if (Number.isFinite(next)) setEntryQuantity(activeEntry, next)
+                            }}
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          aria-label={`Aumentar cantidad de ${activeEntry.space.name}`}
+                          disabled={quantityForEntry(activeEntry) >= activeQuantityLimit}
+                          onClick={() => setEntryQuantity(activeEntry, quantityForEntry(activeEntry) + 1)}
+                        >+</button>
+                      </div>
+                    ) : (
+                      <span className="availability-space-detail__quantity-unavailable">
+                        Consulta disponibilidad
+                      </span>
+                    )}
+                  </div>
+                )}
                 <div className="availability-space-detail__actions">
                   <button
                     type="button"
                     onClick={() => {
+                      if (activeEntry.space.available <= 0) {
+                        setInquiryEntry(activeEntry)
+                        return
+                      }
                       if (selectedKeys.has(entryKey(activeEntry))) {
                         toggleSelection(activeEntry)
                         return
@@ -828,29 +942,48 @@ export function AvailabilityCatalogModal({
                       addToSelection(activeEntry)
                     }}
                   >
-                    {selectedKeys.has(entryKey(activeEntry))
-                      ? 'Quitar de mi selección −'
-                      : activeEntry.space.available <= 0
-                        ? 'Consultar disponibilidad'
-                        : 'Añadir a mi selección +'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!selectedKeys.has(entryKey(activeEntry))) toggleSelection(activeEntry)
-                      onOpenSelection()
-                    }}
-                  >
                     {activeEntry.space.available <= 0
-                      ? 'Consulta ahora'
-                      : 'Solicita ahora'}
+                      ? 'Consultar disponibilidad'
+                      : selectedKeys.has(entryKey(activeEntry))
+                      ? 'Quitar de mi selección −'
+                      : 'Añadir a mi selección +'}
                   </button>
+                  {activeEntry.space.available > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!selectedKeys.has(entryKey(activeEntry))) {
+                          commitEntryQuantity(activeEntry)
+                          toggleSelection(activeEntry)
+                        }
+                        onOpenSelection()
+                      }}
+                    >
+                      Solicita ahora
+                    </button>
+                  )}
                 </div>
               </div>
             </section>
             </div>
           </div>
         , document.body)}
+
+        {inquiryEntry && (
+          <ContactEmailComposer
+            availabilitySpace={{
+              description: inquiryEntry.space.description,
+              imageAlt: inquiryEntry.space.image.alt,
+              imageUrl: inquiryEntry.space.image.url,
+              locationId: inquiryEntry.location.id,
+              locationName: inquiryEntry.location.name,
+              name: inquiryEntry.space.name,
+              spaceId: inquiryEntry.space.id,
+            }}
+            initialSubject={`Consulta de disponibilidad · ${inquiryEntry.space.name}`}
+            onClose={() => setInquiryEntry(null)}
+          />
+        )}
 
       </section>
     </div>

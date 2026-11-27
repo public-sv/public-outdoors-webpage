@@ -21,6 +21,7 @@ import {
   getRandomZaydaFirst,
   WhatsAppContactChooser,
 } from './WhatsAppContactChooser'
+import { ContactEmailComposer } from './ContactEmailComposer'
 
 const facebookIcon = assetUrl(facebookIconAsset)
 const instagramIcon = assetUrl(instagramIconAsset)
@@ -74,7 +75,7 @@ const contactDetails = [
     label: 'Email',
     display: 'marketing@publicsv.net',
     value: 'marketing@publicsv.net',
-    href: 'mailto:marketing@publicsv.net',
+    href: '',
     actionLabel: 'Escribir a marketing@publicsv.net',
     external: false,
   },
@@ -200,11 +201,17 @@ export function ContactCard({
   const tiltReady = useRef(false)
   const requestMotionAccess = useRef<() => void>(() => undefined)
   const shareTimer = useRef<number | undefined>(undefined)
+  const emailOpenRef = useRef(false)
   const [shareState, setShareState] = useState<ShareState>('idle')
   const [motionAccess, setMotionAccess] = useState<MotionAccessState>('idle')
   const [whatsappOpen, setWhatsappOpen] = useState(false)
+  const [emailOpen, setEmailOpen] = useState(false)
   const [zaydaFirst, setZaydaFirst] = useState(false)
   const useWhatsappSheet = whatsappOpen && window.matchMedia('(max-width: 829px)').matches
+
+  useEffect(() => {
+    emailOpenRef.current = emailOpen
+  }, [emailOpen])
 
   useGSAP(
     () => {
@@ -781,6 +788,8 @@ export function ContactCard({
     if (appRoot) appRoot.inert = true
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (emailOpenRef.current) return
+
       if (event.key === 'Escape') {
         if (whatsappPanel.current) setWhatsappOpen(false)
         else requestClose()
@@ -1003,6 +1012,7 @@ export function ContactCard({
           <div className="contact-card__details">
             {contactDetails.map((detail) => {
               const isWhatsapp = detail.id === 'whatsapp'
+              const isEmail = detail.id === 'email'
               const officeMapTarget = detail.id === 'address'
                 ? getOfficeMapTarget()
                 : null
@@ -1030,6 +1040,21 @@ export function ContactCard({
                   aria-label={detail.actionLabel}
                   aria-haspopup="dialog"
                   aria-expanded={whatsappOpen}
+                  title={`${detail.label}: ${detail.value}`}
+                >
+                  {detailContent}
+                </button>
+              )
+
+              if (isEmail) return (
+                <button
+                  className="contact-card__datum contact-card__reveal"
+                  type="button"
+                  key={detail.id}
+                  onClick={() => setEmailOpen(true)}
+                  aria-label={detail.actionLabel}
+                  aria-haspopup="dialog"
+                  aria-expanded={emailOpen}
                   title={`${detail.label}: ${detail.value}`}
                 >
                   {detailContent}
@@ -1120,6 +1145,7 @@ export function ContactCard({
       <>
         <div className="contact-card-embed">{cardContent}</div>
         {useWhatsappSheet && createPortal(whatsappChooser, document.body)}
+        {emailOpen && <ContactEmailComposer onClose={() => setEmailOpen(false)} />}
       </>
     )
   }
@@ -1137,6 +1163,7 @@ export function ContactCard({
         {cardContent}
       </div>
       {useWhatsappSheet && whatsappChooser}
+      {emailOpen && <ContactEmailComposer onClose={() => setEmailOpen(false)} />}
     </>,
     document.body,
   )

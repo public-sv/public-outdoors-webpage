@@ -95,7 +95,7 @@ export const projectCollections: ProjectCollection[] = [
     id: 'innovaciones',
     label: 'INNOVACIONES',
     description:
-      'Experiencias fuera de lo común que transforman ideas audaces en conexiones memorables.',
+      'Explora nuestros espacios disponibles para innovaciones. ¿No encuentras lo que tienes en mente? Cuéntanos tu idea y juntos creamos un medio a la medida de tu marca. Aquí, la creatividad no tiene límites.',
     projects: [
       {
         id: '07',

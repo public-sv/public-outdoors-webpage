@@ -583,8 +583,8 @@
 }
 
 @media (max-width: 420px) {
-  .innovations-hero__intro h1 {
-    font-size: clamp(2.85rem, 14.2vw, 3.75rem);
+  .collection-page--innovaciones .collection-page__intro.innovations-hero__intro h1 {
+    font-size: clamp(2.55rem, 13.2vw, 3.5rem);
   }
 
   .innovations-proof__caption h2 {

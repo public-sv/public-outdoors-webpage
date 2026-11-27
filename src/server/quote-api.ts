@@ -3,6 +3,7 @@ import type {
   QuoteCreationRequest,
   QuoteCreationResponse,
 } from '../lib/quote'
+import { fetchCatalog } from './catalog-api'
 
 const REQUEST_TIMEOUT_MS = 15_000
 const DEFAULT_API_KEY_HEADER = 'X-API-Key'
@@ -77,6 +78,59 @@ function responseText(value: unknown, field: string, maximum: number) {
   return value.trim()
 }
 
+async function assertSelectionsAvailable(request: QuoteCreationRequest) {
+  let catalog: unknown
+  try {
+    catalog = await fetchCatalog(new URLSearchParams())
+  } catch {
+    throw new QuoteRequestError(
+      'No pudimos validar la disponibilidad actual. Intenta nuevamente en unos minutos.',
+      502,
+    )
+  }
+
+  if (!isRecord(catalog) || !Array.isArray(catalog.locations)) {
+    throw new QuoteRequestError('El catálogo de disponibilidad no es válido.', 502)
+  }
+
+  for (const selection of request.selections) {
+    const location = catalog.locations.find((value) => (
+      isRecord(value) && value.id === selection.locationId
+    ))
+    const space = isRecord(location) && Array.isArray(location.spaces)
+      ? location.spaces.find((value) => isRecord(value) && value.id === selection.spaceId)
+      : undefined
+
+    if (!isRecord(space)) {
+      throw new QuoteRequestError('Uno de los espacios seleccionados ya no existe.', 409)
+    }
+
+    const available = Number.isFinite(space.available)
+      ? Math.max(0, Math.trunc(Number(space.available)))
+      : 0
+    const totalQuantity = Number.isInteger(space.total_quantity) && Number(space.total_quantity) >= 1
+      ? Number(space.total_quantity)
+      : available
+    const maximum = Math.min(available, totalQuantity)
+
+    if (maximum <= 0) {
+      const name = typeof space.name === 'string' && space.name.trim()
+        ? ` “${space.name.trim()}”`
+        : ''
+      throw new QuoteRequestError(
+        `El espacio${name} no está disponible para cotización. Consulta su disponibilidad por separado.`,
+        409,
+      )
+    }
+    if (selection.quantity > maximum) {
+      throw new QuoteRequestError(
+        `La cantidad solicitada supera el máximo disponible (${maximum}).`,
+        409,
+      )
+    }
+  }
+}
+
 export function parseQuoteCreationRequest(value: unknown): QuoteCreationRequest {
   if (!isRecord(value) || !isRecord(value.customer) || !isRecord(value.campaign)) {
     throw new QuoteRequestError('Invalid quote request')
@@ -101,9 +155,14 @@ export function parseQuoteCreationRequest(value: unknown): QuoteCreationRequest 
     if (!isRecord(selection)) {
       throw new QuoteRequestError(`selections[${index}] is invalid`)
     }
+    const quantity = selection.quantity ?? 1
+    if (!Number.isInteger(quantity) || Number(quantity) < 1 || Number(quantity) > 1_000) {
+      throw new QuoteRequestError(`selections[${index}].quantity must be an integer between 1 and 1000`)
+    }
     return {
       locationId: requiredText(selection.locationId, `selections[${index}].locationId`, 160),
       spaceId: requiredText(selection.spaceId, `selections[${index}].spaceId`, 160),
+      quantity: Number(quantity),
     }
   })
   const uniqueSelections = new Set(
@@ -153,6 +212,7 @@ function parseQuoteCreationResponse(value: unknown): QuoteCreationResponse {
 }
 
 export async function createQuote(request: QuoteCreationRequest) {
+  await assertSelectionsAvailable(request)
   const { apiKey, apiKeyHeader, url } = quoteApiConfiguration()
   const response = await fetch(url, {
     method: 'POST',
@@ -170,7 +230,36 @@ export async function createQuote(request: QuoteCreationRequest) {
     const status = response.status >= 400 && response.status < 500
       ? response.status
       : 502
-    throw new QuoteRequestError('No fue posible generar la cotización.', status)
+    let message = 'No fue posible generar la cotización.'
+    const contentType = response.headers.get('content-type') ?? ''
+    if (contentType.includes('application/json')) {
+      const payload: unknown = await response.json().catch(() => null)
+      if (isRecord(payload)) {
+        const maximum = payload.total_quantity
+          ?? payload.maxQuantity
+          ?? payload.maximumQuantity
+          ?? payload.maximum
+          ?? payload.max
+        const apiMessage = typeof payload.error === 'string'
+          ? payload.error
+          : typeof payload.message === 'string'
+            ? payload.message
+            : ''
+        if (apiMessage.trim() && apiMessage.trim().length <= 500) {
+          message = apiMessage.trim()
+          if (
+            Number.isInteger(maximum) &&
+            Number(maximum) >= 1 &&
+            !message.includes(String(maximum))
+          ) {
+            message += ` Máximo disponible: ${Number(maximum)}.`
+          }
+        } else if (Number.isInteger(maximum) && Number(maximum) >= 1) {
+          message = `La cantidad solicitada supera el máximo disponible (${Number(maximum)}).`
+        }
+      }
+    }
+    throw new QuoteRequestError(message, status)
   }
 
   const contentType = response.headers.get('content-type') ?? ''

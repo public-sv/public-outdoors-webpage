@@ -13,6 +13,7 @@ export interface QuoteCampaignInput {
 export interface QuoteSelectionInput {
   locationId: string
   spaceId: string
+  quantity: number
 }
 
 export interface QuoteCreationRequest {
@@ -31,6 +32,7 @@ export interface QuoteCreationResponse {
 export interface QuoteDocumentItem {
   medium: string
   locationName: string
+  quantity?: number
   lineTotal: number
   url?: string
 }

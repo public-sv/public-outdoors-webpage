@@ -489,7 +489,8 @@
 }
 
 .contact-card__whatsapp-header button svg,
-.contact-card__whatsapp-list > a > svg {
+.contact-card__whatsapp-list > a > svg,
+.contact-card__whatsapp-list > button > svg {
   width: 1rem;
   height: 1rem;
   fill: none;
@@ -504,7 +505,8 @@
   gap: .55rem;
 }
 
-.contact-card__whatsapp-list a {
+.contact-card__whatsapp-list a,
+.contact-card__whatsapp-list > button {
   min-height: 3.8rem;
   display: grid;
   grid-template-columns: auto 1fr auto;
@@ -513,8 +515,12 @@
   padding: .6rem .8rem;
   border: 1px solid rgb(9 11 13 / 14%);
   border-radius: .75rem;
+  background: transparent;
   color: #090b0d;
+  font: inherit;
+  text-align: left;
   text-decoration: none;
+  cursor: pointer;
   transition:
     color .25s ease,
     background-color .25s ease,
@@ -522,21 +528,29 @@
     transform .3s cubic-bezier(.2, .8, .2, 1);
 }
 
-.contact-card__whatsapp-list a > span:nth-child(2) {
+.contact-card__whatsapp-list a > span:nth-child(2),
+.contact-card__whatsapp-list > button > span:nth-child(2) {
   min-width: 0;
   display: grid;
   gap: .08rem;
 }
 
-.contact-card__whatsapp-list a strong {
+.contact-card__whatsapp-list a strong,
+.contact-card__whatsapp-list button strong {
   font-size: 1.05rem;
   line-height: 1.1;
 }
 
-.contact-card__whatsapp-list a small {
+.contact-card__whatsapp-list a small,
+.contact-card__whatsapp-list button small {
   color: rgb(9 11 13 / 52%);
   font-size: .85rem;
   line-height: 1.1;
+}
+
+.contact-card__whatsapp-list > button:disabled {
+  cursor: wait;
+  opacity: .68;
 }
 
 .contact-card__whatsapp-avatar {
@@ -552,30 +566,35 @@
 }
 
 .contact-card__whatsapp-list a:focus-visible,
+.contact-card__whatsapp-list button:focus-visible,
 .contact-card__whatsapp-header button:focus-visible {
   outline: 2px solid #090b0d;
   outline-offset: 2px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .contact-card__whatsapp-list a:hover {
+  .contact-card__whatsapp-list a:hover,
+  .contact-card__whatsapp-list button:not(:disabled):hover {
     border-color: #090b0d;
     background: #090b0d;
     color: #f5f2eb;
     transform: translateX(.2rem);
   }
 
-  .contact-card__whatsapp-list a:hover small { color: rgb(245 242 235 / 62%); }
+  .contact-card__whatsapp-list a:hover small,
+  .contact-card__whatsapp-list button:not(:disabled):hover small { color: rgb(245 242 235 / 62%); }
 }
 
-.is-safari .contact-card__whatsapp-list a:hover {
+.is-safari .contact-card__whatsapp-list a:hover,
+.is-safari .contact-card__whatsapp-list button:not(:disabled):hover {
   border-color: #090b0d;
   background: #090b0d;
   color: #f5f2eb;
   transform: translateX(.2rem);
 }
 
-.is-safari .contact-card__whatsapp-list a:hover small {
+.is-safari .contact-card__whatsapp-list a:hover small,
+.is-safari .contact-card__whatsapp-list button:not(:disabled):hover small {
   color: rgb(245 242 235 / 62%);
 }
 
@@ -989,7 +1008,8 @@
     gap: clamp(.35rem, 1vw, .55rem);
   }
 
-  .contact-card__whatsapp-list a {
+  .contact-card__whatsapp-list a,
+  .contact-card__whatsapp-list > button {
     min-height: clamp(3.15rem, 9vw, 4.25rem);
     gap: clamp(.65rem, 1.8vw, .9rem);
     padding: clamp(.4rem, 1.2vw, .65rem) clamp(.55rem, 1.5vw, .8rem);
@@ -1002,15 +1022,18 @@
     font-size: clamp(.82rem, 2.35vw, 1.05rem);
   }
 
-  .contact-card__whatsapp-list a strong {
+  .contact-card__whatsapp-list a strong,
+  .contact-card__whatsapp-list button strong {
     font-size: clamp(.925rem, 2.5vw, 1.19rem);
   }
 
-  .contact-card__whatsapp-list a small {
+  .contact-card__whatsapp-list a small,
+  .contact-card__whatsapp-list button small {
     font-size: clamp(.767rem, 2.05vw, .952rem);
   }
 
-  .contact-card__whatsapp-list > a > svg {
+  .contact-card__whatsapp-list > a > svg,
+  .contact-card__whatsapp-list > button > svg {
     width: clamp(.9rem, 2.5vw, 1.15rem);
     height: clamp(.9rem, 2.5vw, 1.15rem);
   }
@@ -1144,7 +1167,8 @@
     gap: .75rem;
   }
 
-  .contact-card__whatsapp-panel.is-viewport-sheet .contact-card__whatsapp-list a {
+  .contact-card__whatsapp-panel.is-viewport-sheet .contact-card__whatsapp-list a,
+  .contact-card__whatsapp-panel.is-viewport-sheet .contact-card__whatsapp-list > button {
     min-height: 5rem;
     gap: 1rem;
     padding: .8rem 1rem;
@@ -1157,15 +1181,18 @@
     font-size: 1.25rem;
   }
 
-  .contact-card__whatsapp-panel.is-viewport-sheet .contact-card__whatsapp-list a strong {
+  .contact-card__whatsapp-panel.is-viewport-sheet .contact-card__whatsapp-list a strong,
+  .contact-card__whatsapp-panel.is-viewport-sheet .contact-card__whatsapp-list button strong {
     font-size: 1.3rem;
   }
 
-  .contact-card__whatsapp-panel.is-viewport-sheet .contact-card__whatsapp-list a small {
+  .contact-card__whatsapp-panel.is-viewport-sheet .contact-card__whatsapp-list a small,
+  .contact-card__whatsapp-panel.is-viewport-sheet .contact-card__whatsapp-list button small {
     font-size: 1rem;
   }
 
-  .contact-card__whatsapp-panel.is-viewport-sheet .contact-card__whatsapp-list > a > svg {
+  .contact-card__whatsapp-panel.is-viewport-sheet .contact-card__whatsapp-list > a > svg,
+  .contact-card__whatsapp-panel.is-viewport-sheet .contact-card__whatsapp-list > button > svg {
     width: 1.25rem;
     height: 1.25rem;
   }

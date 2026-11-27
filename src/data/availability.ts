@@ -22,6 +22,7 @@ export interface AvailabilitySpace {
   description: string
   image: AvailabilityImage
   available: number
+  total_quantity?: number
   price: number
   price_label: string
 }
@@ -37,6 +38,17 @@ export interface AvailabilityLocation {
 
 export interface AvailabilityCatalog {
   locations: AvailabilityLocation[]
+}
+
+export function availabilityQuantityLimit(space: AvailabilitySpace) {
+  const available = Number.isFinite(space.available)
+    ? Math.max(0, Math.trunc(space.available))
+    : 0
+  const totalCapacity = Number.isInteger(space.total_quantity) && Number(space.total_quantity) >= 1
+    ? Number(space.total_quantity)
+    : available
+
+  return Math.min(available, totalCapacity)
 }
 
 export interface AvailableMediaCategory {
@@ -321,7 +333,7 @@ export const fallbackAvailabilityCatalog: AvailabilityCatalog = {
 }
 
 export const availableMediaCategories: AvailableMediaCategory[] = [
-  { id: 'indoor', name: 'Indoor', image: images.indoorOne, imageAlt: 'Medio publicitario indoor dentro de un centro comercial PUBLIC' },
+  { id: 'indoor', name: 'Indoor', image: images.indoorThree, imageAlt: 'Cilindro publicitario fijo en Las Ramblas' },
   { id: 'outdoor', name: 'Outdoor', image: images.outdoorOne, imageAlt: 'Medio publicitario outdoor junto a una vía urbana' },
   { id: 'innovations', name: 'Innovaciones', image: images.innovations, imageAlt: 'Instalación publicitaria especial desarrollada por PUBLIC' },
 ]
@@ -355,6 +367,8 @@ export function isAvailabilityCatalog(value: unknown): value is AvailabilityCata
       typeof space.image.url === 'string' &&
       typeof space.image.alt === 'string' &&
       typeof space.available === 'number' &&
+      Number.isInteger(space.total_quantity) &&
+      Number(space.total_quantity) >= 1 &&
       typeof space.price === 'number' &&
       typeof space.price_label === 'string',
     ))

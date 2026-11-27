@@ -245,7 +245,7 @@
   padding: clamp(2rem, 14vw, 5rem) clamp(0rem, 3vw, 3rem) 0;
 }
 
-@media (min-width: 701px) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 961px) and (min-height: 761px) and (prefers-reduced-motion: no-preference) {
   .route-modal__panel .indoor-formats {
     height: min(282dvh, 210rem);
     padding: 0;
@@ -509,7 +509,7 @@
 
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px), (max-height: 760px) {
   .indoor-strategy { height: auto; }
 
   .indoor-strategy__sticky,

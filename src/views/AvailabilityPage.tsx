@@ -11,6 +11,7 @@ import { useSearchParams } from 'react-router-dom'
 import { gsap, ScrollTrigger, useGSAP } from '../animation/gsap'
 import { prefersReducedMotion } from '../animation/motion'
 import { AvailabilityCatalogModal, type AvailabilityCatalogModalContext } from '../components/AvailabilityCatalogModal'
+import { DigitalMediaGallery } from '../components/DigitalMediaGallery'
 import { SiteFooter } from '../components/SiteFooter'
 import {
   availableMediaCategories,
@@ -23,7 +24,9 @@ interface AvailabilityPageProps {
   onContact: () => void
   onOpenSelection: () => void
   selectedSpaceKeys: Set<string>
+  quantities: Record<string, number>
   onSelectedSpaceKeysChange: (next: Set<string>) => void
+  onQuantityChange: (key: string, quantity: number) => void
 }
 
 type MediaType = 'fijo' | 'digital'
@@ -45,7 +48,9 @@ export function AvailabilityPage({
   onContact,
   onOpenSelection,
   selectedSpaceKeys,
+  quantities,
   onSelectedSpaceKeysChange,
+  onQuantityChange,
 }: AvailabilityPageProps) {
   usePageTone('#07080b', false)
   const page = useRef<HTMLElement>(null)
@@ -100,7 +105,7 @@ export function AvailabilityPage({
     explorerView === 'locations'
       ? activeLocation.imageAlt
       : activeCategory.imageAlt
-  const inventoryMedia =
+  const inventoryMedia = (
     explorerView === 'locations'
       ? activeLocation.media.map((medium) => ({
           ...medium,
@@ -116,6 +121,7 @@ export function AvailabilityPage({
               locationName: location.name,
             })),
         )
+  ).sort((first, second) => second.available - first.available)
 
   const catalogMode = searchParams.get('catalog')
   const catalogLocationId = searchParams.get('location')
@@ -1169,6 +1175,7 @@ export function AvailabilityPage({
                 Contacta a nuestra especialista de medios
               <span aria-hidden="true">↗</span>
             </button>
+            <DigitalMediaGallery />
           </div>
           )}
           </section>
@@ -1186,10 +1193,13 @@ export function AvailabilityPage({
         context={catalogModal}
         detailKey={detailKey}
         selectedKeys={selectedSpaceKeys}
+        quantities={quantities}
         onClose={closeCatalogModal}
+        onContact={onContact}
         onDetailChange={setCatalogDetail}
         onOpenSelection={onOpenSelection}
         onSelectedKeysChange={onSelectedSpaceKeysChange}
+        onQuantityChange={onQuantityChange}
       />
     )}
     </>

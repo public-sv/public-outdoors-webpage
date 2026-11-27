@@ -9,6 +9,15 @@ const CLIENT_CACHE_TTL_MS = 5 * 60 * 1000
 
 let cachedCatalog: { value: AvailabilityCatalog; expiresAt: number } | null = null
 let pendingCatalogRequest: Promise<AvailabilityCatalog | null> | null = null
+const fallbackCatalogWithQuantities: AvailabilityCatalog = {
+  locations: fallbackAvailabilityCatalog.locations.map((location) => ({
+    ...location,
+    spaces: location.spaces.map((space) => ({
+      ...space,
+      total_quantity: space.total_quantity ?? Math.max(space.available, 1),
+    })),
+  })),
+}
 
 function requestCatalog() {
   if (cachedCatalog && cachedCatalog.expiresAt > Date.now()) {
@@ -43,7 +52,7 @@ function requestCatalog() {
 
 export function useAvailabilityCatalog() {
   const [catalog, setCatalog] = useState<AvailabilityCatalog>(
-    () => cachedCatalog?.value ?? fallbackAvailabilityCatalog,
+    () => cachedCatalog?.value ?? fallbackCatalogWithQuantities,
   )
   const [catalogSource, setCatalogSource] = useState<'loading' | 'live' | 'fallback'>(
     () => cachedCatalog?.value ? 'live' : 'loading',

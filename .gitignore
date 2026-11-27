@@ -12,6 +12,8 @@ node_modules
 next-env.d.ts
 dist
 dist-ssr
+/output/pdf/*.pdf
+/tmp/pdfs/
 *.tsbuildinfo
 *.local
 .env*

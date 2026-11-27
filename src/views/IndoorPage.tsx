@@ -220,7 +220,9 @@ export function IndoorPage({ modal = false }: IndoorPageProps) {
       const section = strategySection.current
       if (!section || prefersReducedMotion()) return
 
-      const mobile = isMobileExperience()
+      const compact = window.matchMedia(
+        '(max-width: 960px), (max-height: 760px)',
+      ).matches
       const modalScroller = modal
         ? page.current?.closest<HTMLElement>('.route-modal__panel')
         : undefined
@@ -238,7 +240,7 @@ export function IndoorPage({ modal = false }: IndoorPageProps) {
       const entrance = gsap.timeline({
         scrollTrigger: {
           trigger: section,
-          start: mobile ? 'top 88%' : 'top 76%',
+          start: compact ? 'top 88%' : 'top 76%',
           once: true,
           scroller: modalScroller,
         },
@@ -247,23 +249,30 @@ export function IndoorPage({ modal = false }: IndoorPageProps) {
 
       entrance
         .from(eyebrow, { autoAlpha: 0, y: 18, duration: 0.5 })
-        .from(title, { autoAlpha: 0, y: mobile ? 32 : 54, duration: 0.8 }, 0.08)
+        .from(title, { autoAlpha: 0, y: compact ? 32 : 54, duration: 0.8 }, 0.08)
         .from(
           description,
           { autoAlpha: 0, y: 28, duration: 0.65 },
           0.22,
         )
 
-      if (mobile) {
-        steps.forEach((step) => step.removeAttribute('aria-current'))
-        gsap.set(steps, { clearProps: 'opacity,visibility,transform' })
-        gsap.set(stepDescriptions, {
-          clearProps: 'opacity,visibility,height,paddingTop,transform',
-        })
-        return () => entrance.kill()
-      }
+      const strategyMedia = gsap.matchMedia()
 
-      gsap.set(steps, { opacity: 0.42 })
+      strategyMedia.add(
+        '(max-width: 960px), (max-height: 760px)',
+        () => {
+          steps.forEach((step) => step.removeAttribute('aria-current'))
+          gsap.set(steps, { clearProps: 'opacity,visibility,transform' })
+          gsap.set(stepDescriptions, {
+            clearProps: 'opacity,visibility,height,paddingTop,transform',
+          })
+        },
+      )
+
+      strategyMedia.add(
+        '(min-width: 961px) and (min-height: 761px)',
+        () => {
+          gsap.set(steps, { opacity: 0.42 })
       gsap.set(steps[0], { opacity: 1 })
       gsap.set(stepDescriptions, {
         autoAlpha: 0,
@@ -370,10 +379,16 @@ export function IndoorPage({ modal = false }: IndoorPageProps) {
       })
       updateActiveStep()
 
+          return () => {
+            scrollSource.removeEventListener('scroll', queueStepUpdate)
+            if (updateFrame) window.cancelAnimationFrame(updateFrame)
+            stepTransition?.kill()
+          }
+        },
+      )
+
       return () => {
-        scrollSource.removeEventListener('scroll', queueStepUpdate)
-        if (updateFrame) window.cancelAnimationFrame(updateFrame)
-        stepTransition?.kill()
+        strategyMedia.revert()
         entrance.kill()
       }
     },
@@ -408,7 +423,7 @@ export function IndoorPage({ modal = false }: IndoorPageProps) {
 
       const formatMedia = gsap.matchMedia()
 
-      formatMedia.add('(min-width: 901px)', () => {
+      formatMedia.add('(min-width: 961px) and (min-height: 761px)', () => {
         const sectionStart = () => section.offsetTop
         const sectionEnd = () =>
           sectionStart() + section.offsetHeight - modalScroller.clientHeight

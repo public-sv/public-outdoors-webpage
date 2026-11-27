@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CollectionPage } from './CollectionPage'
 import { ContactCard } from '../components/ContactCard'
+import { ContactEmailComposer } from '../components/ContactEmailComposer'
 import { LightboxImage } from '../components/ImageLightbox'
 import { projectCollections } from '../data/projects'
 import { innovationShowcaseImages } from '../data/innovationShowcase'
@@ -24,6 +25,7 @@ const ideaRecommendations = [
 export function InnovationsPage({ modal = false }: InnovationsPageProps) {
   const [idea, setIdea] = useState('')
   const [contactOpen, setContactOpen] = useState(false)
+  const [ideaEmailOpen, setIdeaEmailOpen] = useState(false)
   const [ideaError, setIdeaError] = useState(false)
   const [recommendationIndex, setRecommendationIndex] = useState(0)
   const [recommendationText, setRecommendationText] = useState('')
@@ -200,12 +202,7 @@ export function InnovationsPage({ modal = false }: InnovationsPageProps) {
       return
     }
 
-    const subject = encodeURIComponent('Nueva idea para innovar con Public')
-    const body = encodeURIComponent(
-      `Hola Public,\n\nTengo una idea que me gustaría explorar con ustedes:\n\n${message}\n\nMe gustaría conversar sobre cómo podríamos hacerla realidad.`,
-    )
-
-    window.location.href = `mailto:marketing@publicsv.net?subject=${subject}&body=${body}`
+    setIdeaEmailOpen(true)
   }
 
   return (
@@ -367,6 +364,13 @@ export function InnovationsPage({ modal = false }: InnovationsPageProps) {
       </CollectionPage>
 
       {contactOpen && <ContactCard onClose={() => setContactOpen(false)} />}
+      {ideaEmailOpen && (
+        <ContactEmailComposer
+          initialSubject="Nueva idea para innovar con Public"
+          initialMessage={`Hola Public,\n\nTengo una idea que me gustaría explorar con ustedes:\n\n${idea.trim()}\n\nMe gustaría conversar sobre cómo podríamos hacerla realidad.`}
+          onClose={() => setIdeaEmailOpen(false)}
+        />
+      )}
     </>
   )
 }

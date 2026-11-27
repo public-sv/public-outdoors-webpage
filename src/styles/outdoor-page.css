@@ -237,7 +237,7 @@
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px), (max-height: 760px) {
   .outdoor-strategy {
     height: auto;
   }
@@ -246,6 +246,12 @@
   .route-modal__panel .outdoor-strategy .indoor-strategy__sticky {
     position: static;
     height: auto;
+  }
+}
+
+@media (min-width: 961px) and (max-height: 760px) {
+  .outdoor-strategy .indoor-strategy__lead h2 {
+    font-size: clamp(3.3rem, 5.6vw, 5.75rem);
   }
 }
 

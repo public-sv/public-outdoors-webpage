@@ -73,6 +73,12 @@ Copy `.env.example` to `.env.local` for local overrides.
 | `CATALOG_API_KEY` | Server only | Required private key sent only by the server. |
 | `CATALOG_API_KEY_HEADER` | Server only | Header used for the key; defaults to `X-API-Key`. |
 | `QUOTE_API_URL` | Server only | HTTPS quote endpoint used by `/api/quotes`; reuses the catalog API key. |
+| `RESEND_API_KEY` | Server only | Resend key used to deliver generated quotes by email. |
+| `QUOTE_EMAIL_FROM` | Server only | Verified sender; defaults to `PUBLIC Outdoors <cotizaciones@publicoutdoors.com>`. |
+| `QUOTE_EMAIL_IRIS` | Server only | Iris's recipient address; can be replaced with a testing inbox. |
+| `QUOTE_EMAIL_ZAYDA` | Server only | Zayda's recipient address; can be replaced with a testing inbox. |
+| `CONTACT_EMAIL_FROM` | Server only | Verified sender used for website contact messages; falls back to `QUOTE_EMAIL_FROM`. |
+| `CONTACT_EMAIL_TO` | Server only | Recipient for website contact messages; defaults to `marketing@publicsv.net`. |
 
 Never prefix API secrets with `NEXT_PUBLIC_`. Netlify Deploy Previews and branch
 deploys explicitly disable indexing in `netlify.toml`.
@@ -88,6 +94,14 @@ deploys explicitly disable indexing in `netlify.toml`.
   selections }` body to the private quote endpoint. The catalog IDs are taken
   directly from the live catalog objects, and the API key never reaches the
   browser.
+- `POST /api/quotes/email` creates the quote through the private endpoint and
+  sends two messages through Resend: a confirmation to `customer.email` and the
+  lead details to the selected salesperson (Iris or Zayda). Both messages include
+  the selection overview, the temporary secure download link, and the PDF as an
+  attachment. Resend credentials and salesperson addresses stay on the server.
+- `POST /api/contact/email` validates website contact drafts and sends them to
+  the fixed marketing inbox through Resend. The visitor's email is set as the
+  reply-to address, while the Resend key and recipient remain server-only.
 
 The gateway applies a 10-second timeout, requires JSON responses, caches each
 request variant for five minutes, and keeps `CATALOG_API_KEY` off the client.
@@ -113,6 +127,12 @@ CATALOG_API_URL=https://aowlcmxyfvvqbxgykvaj.supabase.co/functions/v1/public-cat
 CATALOG_API_KEY=<secret>
 CATALOG_API_KEY_HEADER=X-API-Key
 QUOTE_API_URL=https://aowlcmxyfvvqbxgykvaj.supabase.co/functions/v1/public-quote
+RESEND_API_KEY=<secret>
+QUOTE_EMAIL_FROM="PUBLIC Outdoors <cotizaciones@publicoutdoors.com>"
+QUOTE_EMAIL_IRIS=ventasdigital@publicsv.net
+QUOTE_EMAIL_ZAYDA=outdoors.agencias@publicsv.net
+CONTACT_EMAIL_FROM="PUBLIC Website <cotizaciones@publicoutdoors.com>"
+CONTACT_EMAIL_TO=marketing@publicsv.net
 ```
 
 After changing an environment variable, trigger a new deploy. Keep preview

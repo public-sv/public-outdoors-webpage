@@ -10,6 +10,10 @@ import { PageMetadata } from './components/PageMetadata'
 import { ContactCard } from './components/ContactCard'
 import { AvailabilitySelectionAccess } from './components/AvailabilitySelectionAccess'
 import { AvailabilitySelectionModal } from './components/AvailabilitySelectionModal'
+import {
+  AvailabilityCatalogModal,
+  type AvailabilityCatalogModalContext,
+} from './components/AvailabilityCatalogModal'
 import { SiteNavigation } from './components/SiteNavigation'
 import type { AvailabilityCatalog } from './data/availability'
 import { useAvailabilityCatalog } from './hooks/useAvailabilityCatalog'
@@ -119,7 +123,7 @@ function HomePage() {
           onMaskStateChange={handleMaskStateChange}
           onNavigationToneChange={setNavigationDark}
         />
-        <GalleryScene />
+        <GalleryScene onContact={() => setContactOpen(true)} />
         <ImpactScene />
         <PurposeScene />
         <TeamScene />
@@ -134,15 +138,19 @@ function HomePage() {
 interface AvailabilityRouteProps {
   catalog: AvailabilityCatalog
   selectedKeys: Set<string>
+  quantities: Record<string, number>
   onOpenSelection: () => void
   onSelectedKeysChange: (next: Set<string>) => void
+  onQuantityChange: (key: string, quantity: number) => void
 }
 
 function AvailabilityRoute({
   catalog,
   selectedKeys,
+  quantities,
   onOpenSelection,
   onSelectedKeysChange,
+  onQuantityChange,
 }: AvailabilityRouteProps) {
   const [contactOpen, setContactOpen] = useState(false)
 
@@ -160,9 +168,151 @@ function AvailabilityRoute({
         onContact={() => setContactOpen(true)}
         onOpenSelection={onOpenSelection}
         selectedSpaceKeys={selectedKeys}
+        quantities={quantities}
         onSelectedSpaceKeysChange={onSelectedKeysChange}
+        onQuantityChange={onQuantityChange}
       />
 
+      {contactOpen && <ContactCard onClose={() => setContactOpen(false)} />}
+    </>
+  )
+}
+
+function AvailabilityCatalogOverlay({
+  catalog,
+  selectedKeys,
+  quantities,
+  onOpenSelection,
+  onSelectedKeysChange,
+  onQuantityChange,
+}: AvailabilityRouteProps) {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [contactOpen, setContactOpen] = useState(false)
+  const searchParams = new URLSearchParams(location.search)
+  const itemId = searchParams.get('type') as
+    | 'indoor'
+    | 'outdoor'
+    | 'innovations'
+    | null
+  const locationId = searchParams.get('location')
+  const spaceId = searchParams.get('space')
+  const detailKey = locationId && spaceId ? `${locationId}:${spaceId}` : null
+  const backgroundScrollY = location.state?.backgroundScrollY as
+    | number
+    | undefined
+  const backgroundAnchor = location.state?.backgroundAnchor as
+    | {
+        collectionId: 'indoor' | 'outdoor' | 'innovaciones'
+        top: number
+      }
+    | undefined
+  const backgroundAnchorCollectionId = backgroundAnchor?.collectionId
+  const backgroundAnchorTop = backgroundAnchor?.top
+  const context: AvailabilityCatalogModalContext = {
+    view: 'categories',
+    itemId: itemId ?? 'indoor',
+    origin: location.state?.transitionOrigin,
+  }
+
+  useEffect(() => {
+    if (typeof backgroundScrollY !== 'number') return
+
+    const previousScrollRestoration = window.history.scrollRestoration
+    window.history.scrollRestoration = 'manual'
+
+    const restorePosition = () => {
+      const anchor = backgroundAnchorCollectionId
+        ? document.querySelector<HTMLElement>(
+            `.collection--${backgroundAnchorCollectionId} a.collection-heading__availability`,
+          )
+        : null
+      const top = anchor && typeof backgroundAnchorTop === 'number'
+        ? window.scrollY + anchor.getBoundingClientRect().top - backgroundAnchorTop
+        : backgroundScrollY
+
+      window.scrollTo({ top, behavior: 'instant' })
+    }
+    const openFrame = window.requestAnimationFrame(restorePosition)
+
+    return () => {
+      window.cancelAnimationFrame(openFrame)
+      let fallbackFrame = 0
+      const finishRestore = () => {
+        window.removeEventListener(
+          'public:gallery-rails-restored',
+          finishRestore,
+        )
+        if (fallbackFrame) window.cancelAnimationFrame(fallbackFrame)
+        restorePosition()
+        ScrollTrigger.refresh()
+
+        window.requestAnimationFrame(() => {
+          restorePosition()
+          ScrollTrigger.update()
+
+          window.setTimeout(() => {
+            restorePosition()
+            ScrollTrigger.update()
+          }, 80)
+          window.setTimeout(() => {
+            restorePosition()
+            ScrollTrigger.update()
+            window.history.scrollRestoration = previousScrollRestoration
+          }, 220)
+        })
+      }
+
+      window.addEventListener(
+        'public:gallery-rails-restored',
+        finishRestore,
+        { once: true },
+      )
+      restorePosition()
+      window.dispatchEvent(new Event('public:restore-gallery-rails'))
+
+      fallbackFrame = window.requestAnimationFrame(() => {
+        fallbackFrame = window.requestAnimationFrame(() => {
+          fallbackFrame = window.requestAnimationFrame(finishRestore)
+        })
+      })
+    }
+  }, [backgroundAnchorCollectionId, backgroundAnchorTop, backgroundScrollY])
+
+  const setCatalogDetail = useCallback((nextKey: string | null) => {
+    const next = new URLSearchParams(location.search)
+
+    if (!nextKey) {
+      next.delete('location')
+      next.delete('space')
+    } else {
+      const separator = nextKey.indexOf(':')
+      if (separator < 1) return
+      next.set('location', nextKey.slice(0, separator))
+      next.set('space', nextKey.slice(separator + 1))
+    }
+
+    navigate(
+      { pathname: location.pathname, search: next.toString() },
+      { replace: true, state: location.state },
+    )
+  }, [location.pathname, location.search, location.state, navigate])
+
+  return (
+    <>
+      <AvailabilityCatalogModal
+        catalog={catalog}
+        context={context}
+        detailKey={detailKey}
+        selectedKeys={selectedKeys}
+        quantities={quantities}
+        onClose={() => navigate(-1)}
+        onContact={() => setContactOpen(true)}
+        onDetailChange={setCatalogDetail}
+        onOpenSelection={onOpenSelection}
+        onSelectedKeysChange={onSelectedKeysChange}
+        onQuantityChange={onQuantityChange}
+      />
       {contactOpen && <ContactCard onClose={() => setContactOpen(false)} />}
     </>
   )
@@ -195,18 +345,38 @@ function App() {
   const { catalog, catalogSource } = useAvailabilityCatalog()
   const {
     selectedKeys,
+    quantities,
     customerName,
     customerEmail,
     customerPhone,
     campaignIdea,
     setSelectedKeys,
+    setQuantity,
     setCustomerName,
     setCustomerEmail,
     setCustomerPhone,
     setCampaignIdea,
   } = useAvailabilitySelection()
+
+  useEffect(() => {
+    if (catalogSource !== 'live' || selectedKeys.size === 0) return
+
+    const availableKeys = new Set(catalog.locations.flatMap((catalogLocation) =>
+      catalogLocation.spaces
+        .filter((space) => space.available > 0)
+        .map((space) => `${catalogLocation.id}:${space.id}`),
+    ))
+    const next = new Set([...selectedKeys].filter((key) => availableKeys.has(key)))
+    if (next.size !== selectedKeys.size) setSelectedKeys(next)
+  }, [catalog.locations, catalogSource, selectedKeys, setSelectedKeys])
+  const availabilityType = new URLSearchParams(location.search).get('type')
+  const isAvailabilityOverlay =
+    location.pathname === '/disponibilidad' &&
+    location.state?.availabilityOverlay === true &&
+    location.state?.backgroundLocation?.pathname === '/' &&
+    ['indoor', 'outdoor', 'innovations'].includes(availabilityType ?? '')
   const backgroundLocation =
-    location.pathname === '/disponibilidad'
+    location.pathname === '/disponibilidad' && !isAvailabilityOverlay
       ? undefined
       : location.state?.backgroundLocation
 
@@ -230,8 +400,10 @@ function App() {
             <AvailabilityRoute
               catalog={catalog}
               selectedKeys={selectedKeys}
+              quantities={quantities}
               onOpenSelection={openSelection}
               onSelectedKeysChange={setSelectedKeys}
+              onQuantityChange={setQuantity}
             />
           )}
         />
@@ -243,6 +415,19 @@ function App() {
           <Route path="/indoor" element={<IndoorPage modal />} />
           <Route path="/outdoor" element={<OutdoorPage modal />} />
           <Route path="/innovaciones" element={<InnovationsPage modal />} />
+          <Route
+            path="/disponibilidad"
+            element={(
+              <AvailabilityCatalogOverlay
+                catalog={catalog}
+                selectedKeys={selectedKeys}
+                quantities={quantities}
+                onOpenSelection={openSelection}
+                onSelectedKeysChange={setSelectedKeys}
+                onQuantityChange={setQuantity}
+              />
+            )}
+          />
         </Routes>
       )}
 
@@ -250,6 +435,7 @@ function App() {
         <AvailabilitySelectionModal
           catalog={catalog}
           selectedKeys={selectedKeys}
+          quantities={quantities}
           customerName={customerName}
           customerEmail={customerEmail}
           customerPhone={customerPhone}
@@ -258,6 +444,7 @@ function App() {
           onClose={closeSelection}
           onExploreCatalog={exploreAvailabilityCatalog}
           onSelectedKeysChange={setSelectedKeys}
+          onQuantityChange={setQuantity}
           onCustomerNameChange={setCustomerName}
           onCustomerEmailChange={setCustomerEmail}
           onCustomerPhoneChange={setCustomerPhone}

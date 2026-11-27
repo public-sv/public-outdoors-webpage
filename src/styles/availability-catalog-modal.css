@@ -1,4 +1,5 @@
 .availability-catalog-modal__panel {
+  isolation: isolate;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -9,6 +10,14 @@
     radial-gradient(circle at 8% 4%, rgb(255 1 9 / 8%), transparent 28rem),
     radial-gradient(circle at 94% 18%, rgb(0 176 244 / 7%), transparent 34rem),
     #090a0d;
+}
+
+/* Direct catalog routes sit above the availability landing page. Hiding that
+   background prevents mobile browser compositing from bleeding its oversized
+   hero type through the opaque catalog panel. Home-page overlays are
+   unaffected because they do not render an availability page underneath. */
+body:has(.availability-catalog-modal) .availability-page {
+  visibility: hidden;
 }
 
 .availability-catalog-modal__bar {
@@ -145,7 +154,13 @@
 }
 
 .availability-catalog-modal__content {
+  position: relative;
+  z-index: 0;
   padding: 0 clamp(1.25rem, 3.4vw, 4.25rem) clamp(4rem, 8vw, 8rem);
+  background:
+    radial-gradient(circle at 8% 4%, rgb(255 1 9 / 8%), transparent 28rem),
+    radial-gradient(circle at 94% 18%, rgb(0 176 244 / 7%), transparent 34rem),
+    #090a0d;
 }
 
 .availability-catalog-modal__hero {
@@ -177,12 +192,85 @@
   text-wrap: balance;
 }
 
-.availability-catalog-modal__hero > p:last-child {
+.availability-catalog-modal__hero > p {
   grid-column: 1 / -1;
   max-width: 34rem;
   color: rgb(247 245 239 / 68%);
   font-size: clamp(.897rem, 1.1vw, 1.15rem);
   line-height: 1.5;
+}
+
+.availability-catalog-modal__hero > p.is-innovation-description {
+  width: min(100%, 64rem);
+  max-width: none;
+}
+
+.availability-catalog-modal__innovation-note {
+  grid-column: 1 / -1;
+  width: min(100%, 64rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(16rem, .85fr);
+  align-items: start;
+  gap: clamp(2rem, 5vw, 5rem);
+  margin-top: clamp(1.25rem, 2.5vw, 2.5rem);
+  padding-top: clamp(1.1rem, 2vw, 1.75rem);
+  border-top: 1px solid rgb(247 245 239 / 20%);
+}
+
+.availability-catalog-modal__innovation-heading,
+.availability-catalog-modal__innovation-copy {
+  display: grid;
+  justify-items: start;
+}
+
+.availability-catalog-modal__innovation-heading {
+  gap: 0;
+}
+
+.availability-catalog-modal__innovation-heading h3 {
+  max-width: 20ch;
+  margin: 0;
+  font-size: clamp(1.55rem, 2.2vw, 2.45rem);
+  font-weight: 480;
+  line-height: 1;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+
+.availability-catalog-modal__innovation-copy {
+  gap: 1rem;
+}
+
+.availability-catalog-modal__innovation-copy p {
+  max-width: 30rem;
+  margin: 0;
+  color: rgb(247 245 239 / 58%);
+  font-size: clamp(.9rem, 1.05vw, 1.05rem);
+  line-height: 1.55;
+}
+
+.availability-catalog-modal__innovation-note button {
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .35rem 0 .45rem;
+  border: 0;
+  border-bottom: 1px solid rgb(247 245 239 / 34%);
+  border-radius: 0;
+  background: transparent;
+  color: #f7f5ef;
+  font: inherit;
+  font-size: .713rem;
+  font-weight: 750;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color .25s ease, gap .3s cubic-bezier(.2, .8, .2, 1);
+}
+
+.availability-catalog-modal__innovation-note button:focus-visible {
+  outline: 2px solid #f7f5ef;
+  outline-offset: 3px;
 }
 
 .availability-catalog-modal__filters {
@@ -839,6 +927,107 @@
   line-height: 1.55;
 }
 
+.availability-space-detail__quantity-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.25rem;
+  margin-top: 1.35rem;
+  padding: 1.15rem 0 0;
+  border-top: 1px solid rgb(247 245 239 / 18%);
+}
+
+.availability-space-detail__quantity-block > div:first-child {
+  display: grid;
+  gap: .18rem;
+}
+
+.availability-space-detail__quantity-block > div:first-child strong {
+  font-size: .713rem;
+  font-weight: 760;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.availability-space-detail__quantity-block > div:first-child span {
+  color: rgb(247 245 239 / 55%);
+  font-size: .667rem;
+}
+
+.availability-space-detail__quantity {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+
+.availability-space-detail__quantity-unavailable {
+  color: rgb(247 245 239 / 56%);
+  font-size: .667rem;
+}
+
+.availability-space-detail__quantity button {
+  display: grid;
+  width: 2.2rem;
+  min-height: 2.2rem;
+  padding: 0;
+  place-items: center;
+  border: 1px solid rgb(247 245 239 / 24%);
+  border-radius: 50%;
+  background: transparent;
+  color: rgb(247 245 239 / 78%);
+  font: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color .2s ease, background-color .2s ease, transform .2s ease;
+}
+
+.availability-space-detail__quantity button:disabled {
+  opacity: .3;
+  cursor: default;
+}
+
+.availability-space-detail__quantity button:focus-visible {
+  outline: 2px solid #f7f5ef;
+  outline-offset: 2px;
+}
+
+.availability-space-detail__quantity label > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.availability-space-detail__quantity input {
+  width: 2.5rem;
+  min-height: 2.2rem;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #f7f5ef;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 650;
+  text-align: center;
+  appearance: textfield;
+}
+
+.availability-space-detail__quantity input:focus-visible {
+  border-radius: .25rem;
+  box-shadow: inset 0 -1px 0 rgb(247 245 239 / 70%);
+}
+
+.availability-space-detail__quantity input::-webkit-inner-spin-button,
+.availability-space-detail__quantity input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
 .availability-space-detail__actions,
 .availability-selection__actions {
   display: grid;
@@ -879,6 +1068,13 @@
   border-color: rgb(56 212 48 / 72%);
   background: transparent;
   color: rgb(75 225 67 / 82%);
+}
+
+.availability-space-detail__actions button:only-child {
+  grid-column: 1 / -1;
+  border-color: rgb(56 212 48 / 72%);
+  background: rgb(56 212 48 / 72%);
+  color: #071008;
 }
 
 .availability-space-detail__actions button:focus-visible {
@@ -994,6 +1190,97 @@
   font-size: .713rem;
   text-decoration: underline;
   cursor: pointer;
+}
+
+.availability-selection__item-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: .8rem;
+}
+
+.availability-selection__item-actions > button {
+  padding: .4rem;
+  border: 0;
+  background: transparent;
+  color: rgb(247 245 239 / 65%);
+  font: inherit;
+  font-size: .713rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.availability-selection__quantity {
+  display: grid;
+  grid-template-columns: 1.9rem 2.5rem 1.9rem;
+  align-items: center;
+  height: 2.2rem;
+  overflow: hidden;
+  border: 1px solid rgb(247 245 239 / 20%);
+  border-radius: 999px;
+}
+
+.availability-selection__quantity button {
+  display: grid;
+  height: 100%;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.availability-selection__quantity button:disabled {
+  opacity: .3;
+  cursor: default;
+}
+
+.availability-selection__quantity label {
+  display: block;
+  margin: 0;
+}
+
+.availability-selection__quantity label > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.availability-selection__quantity input,
+.availability-selection--contact-theme .availability-selection__quantity input {
+  width: 100%;
+  min-height: 2rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: center;
+  appearance: textfield;
+}
+
+.availability-selection__quantity input::-webkit-inner-spin-button,
+.availability-selection__quantity input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+.availability-selection__estimated-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: -0.5rem 0 1.5rem;
+  font-size: .828rem;
+}
+
+.availability-selection__estimated-total strong {
+  font-size: 1.1rem;
 }
 
 .availability-selection__panel label {
@@ -1169,6 +1456,12 @@
   mask-image: linear-gradient(115deg, #000, transparent 42%);
 }
 
+.availability-selection--contact-theme .contact-email__success {
+  position: relative;
+  z-index: 1;
+  min-height: min(60dvh, 32rem);
+}
+
 .availability-selection--contact-theme .availability-selection__brand,
 .availability-selection--contact-theme .availability-selection__panel > p,
 .availability-selection--contact-theme .availability-selection__panel h2,
@@ -1207,6 +1500,15 @@
 
 .availability-selection--contact-theme .availability-selection__items > div > button {
   color: rgb(9 11 13 / 58%);
+}
+
+.availability-selection--contact-theme .availability-selection__item-actions > button {
+  color: rgb(9 11 13 / 58%);
+}
+
+.availability-selection--contact-theme .availability-selection__quantity {
+  border-color: rgb(9 11 13 / 22%);
+  color: #090b0d;
 }
 
 .availability-selection--contact-theme .availability-selection__panel label {
@@ -1248,6 +1550,27 @@
   box-shadow: 0 0 0 1000px #f5f2eb inset;
 }
 
+.availability-selection--contact-theme .availability-selection__panel .availability-selection__quantity label {
+  display: grid;
+  height: 100%;
+  margin: 0;
+  gap: 0;
+  place-items: center;
+}
+
+.availability-selection--contact-theme .availability-selection__panel .availability-selection__quantity input {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  line-height: 2.2rem;
+  text-align: center;
+  box-shadow: none;
+}
+
 .availability-selection--contact-theme .availability-selection__actions a,
 .availability-selection--contact-theme .availability-selection__actions button {
   border-color: #090b0d;
@@ -1267,6 +1590,18 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .availability-catalog-modal__innovation-note button:hover {
+    border-color: #f7f5ef;
+    gap: .9rem;
+  }
+
+  .availability-space-detail__quantity button:not(:disabled):hover {
+    border-color: rgb(247 245 239 / 88%);
+    background: rgb(247 245 239 / 88%);
+    color: #090a0d;
+    transform: scale(1.06);
+  }
+
   .availability-catalog-modal__close:hover,
   .availability-catalog-modal__selection-trigger:hover,
   .availability-space-detail__toggle:hover,
@@ -1338,6 +1673,12 @@
 
   .availability-catalog-modal__hero h2 {
     font-size: clamp(3.2rem, 14vw, 6rem);
+  }
+
+  .availability-catalog-modal__innovation-note {
+    grid-template-columns: 1fr;
+    align-items: start;
+    gap: 1.25rem;
   }
 
   .availability-catalog-modal__grid {
@@ -1422,6 +1763,35 @@
     margin-top: .5rem !important;
     font-size: .56rem !important;
     line-height: 1.4;
+  }
+
+  .availability-space-detail__quantity-block {
+    gap: .45rem .7rem;
+    margin-top: .65rem;
+    padding: .7rem 0 0;
+  }
+
+  .availability-space-detail__quantity-block > div:first-child strong {
+    font-size: .7rem;
+  }
+
+  .availability-space-detail__quantity-block > div:first-child span {
+    font-size: .56rem;
+  }
+
+  .availability-space-detail__quantity {
+    gap: .4rem;
+  }
+
+  .availability-space-detail__quantity button {
+    width: 1.9rem;
+    min-height: 1.9rem;
+  }
+
+  .availability-space-detail__quantity input {
+    width: 2rem;
+    min-height: 1.9rem;
+    font-size: 1rem;
   }
 
   .availability-space-detail__actions {
@@ -1624,7 +1994,7 @@
   }
 
   .availability-catalog-modal__hero h2,
-  .availability-catalog-modal__hero > p:last-child {
+  .availability-catalog-modal__hero > p {
     grid-column: auto;
   }
 
@@ -1692,6 +2062,16 @@
 
   .availability-selection__panel {
     padding: 2.5rem 1.1rem 1.25rem;
+  }
+
+  .availability-selection__items > div {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .availability-selection__item-actions {
+    width: 100%;
+    justify-content: space-between;
   }
 
   .availability-space-detail__actions {

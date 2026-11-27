@@ -1710,3 +1710,19 @@
     padding: 0;
   }
 }
+
+@media (max-width: 340px) {
+  .site-nav--without-butterfly .site-nav__menu {
+    right: .5rem;
+    left: .5rem;
+    padding-inline: .18rem;
+  }
+
+  .site-nav--without-butterfly .site-nav__menu > button,
+  .site-nav--without-butterfly .site-nav__menu > a,
+  .site-nav--without-butterfly .site-nav__media > button {
+    padding-inline: .18rem;
+    font-size: .54rem;
+    letter-spacing: .055em;
+  }
+}
