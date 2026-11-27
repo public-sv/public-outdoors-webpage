@@ -154,15 +154,6 @@
   justify-content: center;
 }
 
-.contact-email__space small {
-  margin-bottom: .35rem;
-  color: rgb(9 11 13 / 48%);
-  font-size: .65rem;
-  font-weight: 760;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-
 .contact-email__space strong {
   font-size: 1.15rem;
   line-height: 1.15;

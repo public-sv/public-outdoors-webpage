@@ -199,7 +199,6 @@ export function ContactEmailComposer({
               <article className="contact-email__space">
                 <img src={availabilitySpace.imageUrl} alt={availabilitySpace.imageAlt} />
                 <div>
-                  <small>Espacio seleccionado</small>
                   <strong>{availabilitySpace.name}</strong>
                   <span>{availabilitySpace.locationName}</span>
                   <p>{availabilitySpace.description}</p>

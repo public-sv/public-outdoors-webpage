@@ -1200,6 +1200,7 @@ body:has(.availability-catalog-modal) .availability-page {
 }
 
 .availability-selection__item-actions > button {
+  margin-left: auto;
   padding: .4rem;
   border: 0;
   background: transparent;
@@ -1727,7 +1728,7 @@ body:has(.availability-catalog-modal) .availability-page {
     justify-content: flex-start;
     min-height: 0;
     overflow-y: auto;
-    padding: 1.15rem 1.25rem 1.25rem;
+    padding: 1.15rem 1.25rem max(1.75rem, calc(env(safe-area-inset-bottom) + 1rem));
     border-left: 0;
     background: #090a0d;
   }
@@ -1795,16 +1796,23 @@ body:has(.availability-catalog-modal) .availability-page {
   }
 
   .availability-space-detail__actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: .5rem;
-    margin-top: .85rem;
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, .82fr);
+    gap: .65rem;
+    margin-top: 1rem;
   }
 
   .availability-space-detail__actions button {
-    min-height: 2.65rem;
-    padding: .55rem .65rem;
-    font-size: .52rem;
+    min-height: 3rem;
+    padding: .65rem .75rem;
+    font-size: .54rem;
     line-height: 1.25;
+    letter-spacing: .085em;
+  }
+
+  .availability-space-detail__actions button:first-child {
+    font-size: .5rem;
+    letter-spacing: .06em;
+    white-space: nowrap;
   }
 
   .availability-space-detail__share {
@@ -2075,7 +2083,7 @@ body:has(.availability-catalog-modal) .availability-page {
   }
 
   .availability-space-detail__actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, .82fr);
   }
 
   .availability-selection__actions {
