@@ -11,6 +11,7 @@ interface EmailContactChooserProps {
   onClose: () => void
   onSelect: (contact: (typeof emailContacts)[number]) => void
   panelRef?: Ref<HTMLDivElement>
+  purpose?: 'availability' | 'quote'
   sendingContact: EmailContactId | null
   titleId: string
   viewportSheet?: boolean
@@ -21,6 +22,7 @@ export function EmailContactChooser({
   onClose,
   onSelect,
   panelRef,
+  purpose = 'quote',
   sendingContact,
   titleId,
   viewportSheet = false,
@@ -28,6 +30,8 @@ export function EmailContactChooser({
 }: EmailContactChooserProps) {
   const [iris, zayda] = emailContacts
   const orderedContacts = zaydaFirst ? [zayda, iris] : [iris, zayda]
+  const isAvailabilityInquiry = purpose === 'availability'
+  const actionLabel = isAvailabilityInquiry ? 'Enviar consulta' : 'Enviar cotización'
 
   return (
     <div
@@ -46,7 +50,9 @@ export function EmailContactChooser({
         <header className="contact-card__whatsapp-header">
           <div>
             <span>Correo</span>
-            <strong id={titleId}>¿A quién deseas enviar la cotización?</strong>
+            <strong id={titleId}>
+              ¿A quién deseas enviar {isAvailabilityInquiry ? 'la consulta' : 'la cotización'}?
+            </strong>
           </div>
           <button
             type="button"
@@ -67,7 +73,7 @@ export function EmailContactChooser({
               onClick={() => onSelect(contact)}
               disabled={Boolean(sendingContact)}
               key={contact.id}
-              aria-label={`Enviar cotización a ${contact.name}`}
+              aria-label={`${actionLabel} a ${contact.name}`}
             >
               <span className="contact-card__whatsapp-avatar" aria-hidden="true">
                 {contact.name.charAt(0)}
@@ -75,7 +81,7 @@ export function EmailContactChooser({
               <span>
                 <strong>{contact.name}</strong>
                 <small>
-                  {sendingContact === contact.id ? 'Enviando…' : 'Enviar cotización'}
+                  {sendingContact === contact.id ? 'Enviando…' : actionLabel}
                 </small>
               </span>
               <svg viewBox="0 0 24 24" aria-hidden="true">

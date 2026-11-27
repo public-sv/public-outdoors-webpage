@@ -114,14 +114,6 @@
   padding-top: clamp(1.2rem, 3vw, 2rem);
 }
 
-.contact-email__recipient {
-  margin: 0;
-  color: rgb(9 11 13 / 55%);
-  font-size: .82rem;
-}
-
-.contact-email__recipient strong { color: #090b0d; }
-
 .contact-email__identity {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -223,6 +215,11 @@
 .contact-email__form input:focus,
 .contact-email__form textarea:focus { border-color: #090b0d; }
 
+.contact-email__form input[aria-invalid='true'],
+.contact-email__form textarea[aria-invalid='true'] {
+  border-color: #b30b12;
+}
+
 .contact-email__message { position: relative; }
 
 .contact-email__message small {
@@ -233,12 +230,10 @@
 
 .contact-email__error {
   margin: 0;
-  padding: .75rem .9rem;
-  border-left: 3px solid #ff0109;
-  background: rgb(255 1 9 / 7%);
-  color: #8a1116;
-  font-size: .85rem;
-  line-height: 1.4;
+  color: #b30b12;
+  font-size: .782rem;
+  font-weight: 650;
+  line-height: 1.45;
 }
 
 .contact-email__footer {

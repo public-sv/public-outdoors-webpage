@@ -5,9 +5,15 @@ import {
   type FormEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
+import {
+  EmailContactChooser,
+  type EmailContactId,
+} from './EmailContactChooser'
 import { SubmissionConfirmation } from './SubmissionConfirmation'
+import { getRandomZaydaFirst } from './WhatsAppContactChooser'
 
 type SendState = 'idle' | 'sending' | 'sent' | 'error'
+type ContactField = 'name' | 'email' | 'subject' | 'message'
 
 interface ContactEmailComposerProps {
   availabilitySpace?: AvailabilityInquirySpace
@@ -41,7 +47,11 @@ export function ContactEmailComposer({
   onClose,
 }: ContactEmailComposerProps) {
   const dialog = useRef<HTMLDivElement>(null)
+  const emailPanel = useRef<HTMLDivElement>(null)
   const nameInput = useRef<HTMLInputElement>(null)
+  const emailInput = useRef<HTMLInputElement>(null)
+  const subjectInput = useRef<HTMLInputElement>(null)
+  const messageInput = useRef<HTMLTextAreaElement>(null)
   const abortController = useRef<AbortController | null>(null)
   const submissionId = useRef(newSubmissionId())
   const sendStateRef = useRef<SendState>('idle')
@@ -51,6 +61,10 @@ export function ContactEmailComposer({
   const [message, setMessage] = useState(initialMessage)
   const [sendState, setSendState] = useState<SendState>('idle')
   const [errorMessage, setErrorMessage] = useState('')
+  const [invalidField, setInvalidField] = useState<ContactField | null>(null)
+  const [contactChooserOpen, setContactChooserOpen] = useState(false)
+  const [sendingContact, setSendingContact] = useState<EmailContactId | null>(null)
+  const [zaydaFirst, setZaydaFirst] = useState(false)
   const messageMaximum = availabilitySpace ? 4_000 : 5_000
 
   useEffect(() => {
@@ -65,6 +79,10 @@ export function ContactEmailComposer({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && sendStateRef.current !== 'sending') {
+        if (contactChooserOpen) {
+          setContactChooserOpen(false)
+          return
+        }
         onClose()
         return
       }
@@ -93,15 +111,70 @@ export function ContactEmailComposer({
       window.removeEventListener('keydown', handleKeyDown)
       previouslyFocused?.focus({ preventScroll: true })
     }
-  }, [onClose])
+  }, [contactChooserOpen, onClose])
 
-  const sendEmail = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  useEffect(() => {
+    if (!contactChooserOpen) return
+    emailPanel.current?.querySelector<HTMLButtonElement>('.contact-card__whatsapp-list button')
+      ?.focus({ preventScroll: true })
+  }, [contactChooserOpen])
+
+  const clearValidationError = (field: ContactField) => {
+    if (invalidField !== field) return
+    setInvalidField(null)
+    setErrorMessage('')
+    sendStateRef.current = 'idle'
+    setSendState('idle')
+  }
+
+  const showValidationError = (
+    field: ContactField,
+    message: string,
+    fieldRef: { current: HTMLInputElement | HTMLTextAreaElement | null },
+  ) => {
+    setInvalidField(field)
+    setErrorMessage(message)
+    sendStateRef.current = 'error'
+    setSendState('error')
+    requestAnimationFrame(() => fieldRef.current?.focus())
+  }
+
+  const validateForm = () => {
+    if (!name.trim()) {
+      showValidationError('name', 'Ingresa tu nombre.', nameInput)
+      return false
+    }
+    if (!email.trim()) {
+      showValidationError('email', 'Ingresa tu correo electrónico.', emailInput)
+      return false
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      showValidationError('email', 'Ingresa un correo electrónico válido.', emailInput)
+      return false
+    }
+    if (!availabilitySpace && !subject.trim()) {
+      showValidationError('subject', 'Ingresa el asunto del mensaje.', subjectInput)
+      return false
+    }
+    if (!message.trim()) {
+      showValidationError(
+        'message',
+        availabilitySpace ? 'Describe tu consulta.' : 'Escribe tu mensaje.',
+        messageInput,
+      )
+      return false
+    }
+    return true
+  }
+
+  const deliverEmail = async (salesContact?: EmailContactId) => {
     if (sendState === 'sending') return
 
     sendStateRef.current = 'sending'
     setSendState('sending')
+    setSendingContact(salesContact ?? null)
     setErrorMessage('')
+    setInvalidField(null)
     abortController.current = new AbortController()
 
     try {
@@ -123,6 +196,7 @@ export function ContactEmailComposer({
           email,
           message: submittedMessage,
           name,
+          ...(salesContact ? { salesContact } : {}),
           subject,
           submissionId: submissionId.current,
         }),
@@ -138,6 +212,7 @@ export function ContactEmailComposer({
 
       sendStateRef.current = 'sent'
       setSendState('sent')
+      setContactChooserOpen(false)
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
       setErrorMessage(
@@ -149,7 +224,23 @@ export function ContactEmailComposer({
       setSendState('error')
     } finally {
       abortController.current = null
+      setSendingContact(null)
     }
+  }
+
+  const sendEmail = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (sendState === 'sending' || !validateForm()) return
+    if (availabilitySpace) {
+      setZaydaFirst(getRandomZaydaFirst())
+      setContactChooserOpen(true)
+      return
+    }
+    void deliverEmail()
+  }
+
+  const selectContact = (contact: { id: EmailContactId }) => {
+    void deliverEmail(contact.id)
   }
 
   return createPortal(
@@ -190,11 +281,7 @@ export function ContactEmailComposer({
               : <>Tu correo llegó a <strong>{recipient}</strong>. Nuestro equipo se pondrá en contacto contigo.</>}
           </SubmissionConfirmation>
         ) : (
-          <form className="contact-email__form" onSubmit={sendEmail}>
-            <p className="contact-email__recipient">
-              Para <strong>{recipient}</strong>
-            </p>
-
+          <form className="contact-email__form" onSubmit={sendEmail} noValidate>
             {availabilitySpace && (
               <article className="contact-email__space">
                 <img src={availabilitySpace.imageUrl} alt={availabilitySpace.imageAlt} />
@@ -214,20 +301,29 @@ export function ContactEmailComposer({
                   type="text"
                   autoComplete="name"
                   value={name}
-                  onChange={(event) => setName(event.target.value)}
+                  onChange={(event) => {
+                    setName(event.target.value)
+                    clearValidationError('name')
+                  }}
                   maxLength={120}
-                  required
+                  aria-invalid={invalidField === 'name'}
+                  aria-describedby={invalidField === 'name' ? 'contact-email-error' : undefined}
                 />
               </label>
               <label>
                 <span>Tu correo</span>
                 <input
+                  ref={emailInput}
                   type="email"
                   autoComplete="email"
                   value={email}
-                  onChange={(event) => setEmail(event.target.value)}
+                  onChange={(event) => {
+                    setEmail(event.target.value)
+                    clearValidationError('email')
+                  }}
                   maxLength={254}
-                  required
+                  aria-invalid={invalidField === 'email'}
+                  aria-describedby={invalidField === 'email' ? 'contact-email-error' : undefined}
                 />
               </label>
             </div>
@@ -236,11 +332,16 @@ export function ContactEmailComposer({
               <label>
                 <span>Asunto</span>
                 <input
+                  ref={subjectInput}
                   type="text"
                   value={subject}
-                  onChange={(event) => setSubject(event.target.value)}
+                  onChange={(event) => {
+                    setSubject(event.target.value)
+                    clearValidationError('subject')
+                  }}
                   maxLength={160}
-                  required
+                  aria-invalid={invalidField === 'subject'}
+                  aria-describedby={invalidField === 'subject' ? 'contact-email-error' : undefined}
                 />
               </label>
             )}
@@ -248,14 +349,19 @@ export function ContactEmailComposer({
             <label className="contact-email__message">
               <span>{availabilitySpace ? 'Descripción de tu consulta' : 'Tu mensaje'}</span>
               <textarea
+                ref={messageInput}
                 value={message}
-                onChange={(event) => setMessage(event.target.value)}
+                onChange={(event) => {
+                  setMessage(event.target.value)
+                  clearValidationError('message')
+                }}
                 maxLength={messageMaximum}
                 rows={7}
                 placeholder={availabilitySpace
                   ? 'Cuéntanos sobre tus fechas, campaña o cualquier detalle que debamos considerar.'
                   : undefined}
-                required
+                aria-invalid={invalidField === 'message'}
+                aria-describedby={invalidField === 'message' ? 'contact-email-error' : undefined}
               />
               <small>
                 {message.length.toLocaleString('es-SV')} / {messageMaximum.toLocaleString('es-SV')}
@@ -263,7 +369,9 @@ export function ContactEmailComposer({
             </label>
 
             {errorMessage && (
-              <p className="contact-email__error" role="alert">{errorMessage}</p>
+              <p id="contact-email-error" className="contact-email__error" role="alert">
+                {errorMessage}
+              </p>
             )}
 
             <footer className="contact-email__footer">
@@ -283,6 +391,18 @@ export function ContactEmailComposer({
           </form>
         )}
       </div>
+      {availabilitySpace && contactChooserOpen && (
+        <EmailContactChooser
+          onClose={() => setContactChooserOpen(false)}
+          onSelect={selectContact}
+          panelRef={emailPanel}
+          purpose="availability"
+          sendingContact={sendingContact}
+          titleId="availability-inquiry-email-title"
+          viewportSheet
+          zaydaFirst={zaydaFirst}
+        />
+      )}
     </div>,
     document.body,
   )

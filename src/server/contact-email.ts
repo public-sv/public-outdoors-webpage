@@ -7,6 +7,7 @@ const DEFAULT_CONTACT_EMAIL_TO = 'marketing@publicsv.net'
 const REQUEST_TIMEOUT_MS = 15_000
 
 type JsonRecord = Record<string, unknown>
+type ContactSalesContactId = 'iris' | 'zayda'
 
 export class ContactEmailConfigurationError extends Error {}
 export class ContactEmailDeliveryError extends Error {}
@@ -17,6 +18,7 @@ export interface ContactEmailDraft {
   name: string
   subject: string
   submissionId: string
+  salesContact?: ContactSalesContactId
 }
 
 function isRecord(value: unknown): value is JsonRecord {
@@ -65,24 +67,38 @@ export function parseContactEmailDraft(value: unknown): ContactEmailDraft {
     throw new ContactEmailDeliveryError('submissionId is invalid')
   }
 
-  return draft
+  const salesContact = value.salesContact
+  if (salesContact !== undefined && salesContact !== 'iris' && salesContact !== 'zayda') {
+    throw new ContactEmailDeliveryError('salesContact is invalid')
+  }
+
+  return {
+    ...draft,
+    ...(salesContact ? { salesContact } : {}),
+  }
 }
 
-function contactEmailConfiguration() {
+function contactEmailConfiguration(salesContact?: ContactSalesContactId) {
   const apiKey = process.env.RESEND_API_KEY?.trim()
   if (!apiKey) throw new ContactEmailConfigurationError('RESEND_API_KEY is not configured')
 
   const from = process.env.CONTACT_EMAIL_FROM?.trim()
     || process.env.QUOTE_EMAIL_FROM?.trim()
     || DEFAULT_CONTACT_EMAIL_FROM
-  const to = process.env.CONTACT_EMAIL_TO?.trim() || DEFAULT_CONTACT_EMAIL_TO
+  const to = salesContact
+    ? process.env[`QUOTE_EMAIL_${salesContact.toUpperCase()}`]?.trim() ?? ''
+    : process.env.CONTACT_EMAIL_TO?.trim() || DEFAULT_CONTACT_EMAIL_TO
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
   if (from.length > 320 || !from.includes('@')) {
     throw new ContactEmailConfigurationError('CONTACT_EMAIL_FROM is invalid')
   }
   if (!emailPattern.test(to)) {
-    throw new ContactEmailConfigurationError('CONTACT_EMAIL_TO is invalid')
+    throw new ContactEmailConfigurationError(
+      salesContact
+        ? `QUOTE_EMAIL_${salesContact.toUpperCase()} is invalid`
+        : 'CONTACT_EMAIL_TO is invalid',
+    )
   }
 
   return { apiKey, from, to }
@@ -119,14 +135,14 @@ function emailText(draft: ContactEmailDraft) {
 }
 
 export async function sendContactEmail(draft: ContactEmailDraft) {
-  const { apiKey, from, to } = contactEmailConfiguration()
+  const { apiKey, from, to } = contactEmailConfiguration(draft.salesContact)
   const response = await fetch(RESEND_EMAILS_URL, {
     method: 'POST',
     headers: {
       Accept: 'application/json',
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
-      'Idempotency-Key': `public-contact/${draft.submissionId}`,
+      'Idempotency-Key': `public-contact/${draft.submissionId}${draft.salesContact ? `/${draft.salesContact}` : ''}`,
     },
     body: JSON.stringify({
       from,
