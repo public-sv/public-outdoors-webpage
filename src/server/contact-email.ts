@@ -134,23 +134,94 @@ function emailText(draft: ContactEmailDraft) {
   ].join('\n\n')
 }
 
-export async function sendContactEmail(draft: ContactEmailDraft) {
-  const { apiKey, from, to } = contactEmailConfiguration(draft.salesContact)
+function customerConfirmationContent(draft: ContactEmailDraft) {
+  if (draft.salesContact) {
+    return {
+      eyebrow: 'Consulta de disponibilidad',
+      heading: 'Recibimos tu<br>consulta.',
+      message: 'PUBLIC recibió tu consulta de disponibilidad. Nuestro equipo la revisará y se pondrá en contacto contigo para ayudarte con los siguientes pasos.',
+      subject: 'PUBLIC recibió tu consulta de disponibilidad',
+      summaryLabel: 'Tu consulta',
+    }
+  }
+
+  return {
+    eyebrow: 'Mensaje recibido',
+    heading: 'Gracias por<br>escribirnos.',
+    message: 'PUBLIC recibió tu mensaje. Nuestro equipo lo revisará y se pondrá en contacto contigo para ayudarte con los siguientes pasos.',
+    subject: 'PUBLIC recibió tu mensaje',
+    summaryLabel: 'Tu mensaje',
+  }
+}
+
+function customerConfirmationHtml(draft: ContactEmailDraft) {
+  const content = customerConfirmationContent(draft)
+  return `<!doctype html>
+<html lang="es">
+  <body bgcolor="#231f20" style="margin:0;background:#231f20;color:#ffffff;font-family:Arial,Helvetica,sans-serif">
+    <div style="max-width:640px;margin:0 auto;padding:48px 24px;background:#231f20">
+      ${publicEmailLogoHtml(40)}
+      <p style="margin:0 0 12px;color:#b9b5b6;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase">${content.eyebrow}</p>
+      <h1 style="margin:0 0 28px;font-size:42px;line-height:.95;letter-spacing:-.05em">${content.heading}</h1>
+      <p style="margin:0 0 16px;font-size:16px;line-height:1.6">Hola, ${escapeHtml(draft.name)}.</p>
+      <p style="margin:0 0 24px;color:#d8d5d6;font-size:15px;line-height:1.65">${content.message}</p>
+      <div style="margin:0 0 28px;padding:18px 20px;border-left:3px solid #5ab947;background:#2e292b">
+        <p style="margin:0 0 6px;color:#b9b5b6;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase">${content.summaryLabel}</p>
+        <p style="margin:0;font-size:15px;line-height:1.5">${escapeHtml(draft.subject)}</p>
+      </div>
+      <p style="margin:0;color:#b9b5b6;font-size:13px;line-height:1.6">Responderemos directamente a ${escapeHtml(draft.email)}.</p>
+      <hr style="margin:40px 0 20px;border:0;border-top:1px solid #514b4d">
+      <p style="margin:0;color:#999496;font-size:12px;line-height:1.6">PUBLIC Outdoors · El Salvador<br>cotizaciones@publicoutdoors.com</p>
+    </div>
+  </body>
+</html>`
+}
+
+function customerConfirmationText(draft: ContactEmailDraft) {
+  const content = customerConfirmationContent(draft)
+  return [
+    `Hola, ${draft.name}.`,
+    content.message,
+    `${content.summaryLabel}: ${draft.subject}`,
+    `Responderemos directamente a ${draft.email}.`,
+    'PUBLIC Outdoors · El Salvador',
+  ].join('\n\n')
+}
+
+async function sendResendEmail({
+  apiKey,
+  from,
+  html,
+  idempotencyKey,
+  replyTo,
+  subject,
+  text,
+  to,
+}: {
+  apiKey: string
+  from: string
+  html: string
+  idempotencyKey: string
+  replyTo?: string
+  subject: string
+  text: string
+  to: string
+}) {
   const response = await fetch(RESEND_EMAILS_URL, {
     method: 'POST',
     headers: {
       Accept: 'application/json',
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
-      'Idempotency-Key': `public-contact/${draft.submissionId}${draft.salesContact ? `/${draft.salesContact}` : ''}`,
+      'Idempotency-Key': idempotencyKey,
     },
     body: JSON.stringify({
       from,
       to: [to],
-      reply_to: draft.email,
-      subject: `Contacto web · ${draft.subject}`,
-      html: emailHtml(draft),
-      text: emailText(draft),
+      ...(replyTo ? { reply_to: replyTo } : {}),
+      subject,
+      html,
+      text,
       attachments: [publicEmailLogoAttachment],
     }),
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -168,4 +239,34 @@ export async function sendContactEmail(draft: ContactEmailDraft) {
   }
 
   return payload.id
+}
+
+export async function sendContactEmail(draft: ContactEmailDraft) {
+  const { apiKey, from, to } = contactEmailConfiguration(draft.salesContact)
+  const internalEmail = sendResendEmail({
+    apiKey,
+    from,
+    to,
+    replyTo: draft.email,
+    subject: `Contacto web · ${draft.subject}`,
+    html: emailHtml(draft),
+    text: emailText(draft),
+    idempotencyKey: `public-contact/${draft.submissionId}${draft.salesContact ? `/${draft.salesContact}` : ''}`,
+  })
+  const confirmation = customerConfirmationContent(draft)
+
+  const [internalEmailId] = await Promise.all([
+    internalEmail,
+    sendResendEmail({
+      apiKey,
+      from,
+      to: draft.email,
+      subject: confirmation.subject,
+      html: customerConfirmationHtml(draft),
+      text: customerConfirmationText(draft),
+      idempotencyKey: `public-contact/${draft.submissionId}${draft.salesContact ? `/${draft.salesContact}` : ''}/customer`,
+    }),
+  ])
+
+  return internalEmailId
 }

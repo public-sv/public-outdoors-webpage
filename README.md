@@ -99,9 +99,11 @@ deploys explicitly disable indexing in `netlify.toml`.
   lead details to the selected salesperson (Iris or Zayda). Both messages include
   the selection overview, the temporary secure download link, and the PDF as an
   attachment. Resend credentials and salesperson addresses stay on the server.
-- `POST /api/contact/email` validates website contact drafts and sends them to
-  the fixed marketing inbox through Resend. The visitor's email is set as the
-  reply-to address, while the Resend key and recipient remain server-only.
+- `POST /api/contact/email` validates website contact drafts and sends them
+  through Resend. General messages go to the fixed marketing inbox. Availability
+  inquiries go to the selected sales contact. Both flows also send the visitor a
+  confirmation; the visitor's email remains the reply-to address on the internal
+  message, while the Resend key and recipients remain server-only.
 
 The gateway applies a 10-second timeout, requires JSON responses, caches each
 request variant for five minutes, and keeps `CATALOG_API_KEY` off the client.
