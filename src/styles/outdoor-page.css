@@ -15,6 +15,7 @@
 
 .outdoor-page .indoor-hero h1 {
   grid-column: 1;
+  font-size: clamp(5.6rem, 10.8vw, 12rem);
   text-align: left;
 }
 
@@ -199,6 +200,24 @@
   .route-modal__panel .outdoor-formats .indoor-formats__visual {
     min-height: clamp(24rem, 42vw, 36rem);
     aspect-ratio: 16 / 10;
+  }
+}
+
+/* Stack the hero before the title can encroach on the copy. This also covers
+   narrower CSS viewports created by Windows display scaling or browser zoom. */
+@media (max-width: 1280px) {
+  .outdoor-page .indoor-hero__heading {
+    grid-template-columns: 1fr;
+  }
+
+  .outdoor-page .indoor-hero h1,
+  .outdoor-page .indoor-hero__statement {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .outdoor-page .indoor-hero__statement {
+    margin-top: 2.5rem;
   }
 }
 

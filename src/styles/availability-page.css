@@ -107,15 +107,17 @@
   margin: clamp(1.5rem, 4vw, 4rem) 0;
   font-size: clamp(5.6rem, 12.6vw, 13.4rem);
   font-weight: 500;
-  line-height: .72;
+  line-height: .82;
   letter-spacing: -.09em;
 }
 
 .availability-page__title-line {
   display: block;
   overflow: hidden;
-  margin-bottom: -.12em;
-  padding: .04em .08em .2em 0;
+  /* The animation still clips outside the line, while the expanded right and
+     bottom edges protect overhangs and descenders across font rasterizers. */
+  margin: 0 -.35em -.28em 0;
+  padding: .04em .35em .36em 0;
 }
 
 .availability-page__title-line > span {
@@ -974,12 +976,13 @@
     align-self: center;
     margin: 0 auto clamp(2.5rem, 6svh, 4.5rem);
     font-size: clamp(4rem, 15.5vw, 7.5rem);
-    line-height: .78;
+    line-height: .82;
     text-align: center;
   }
 
   .availability-page__title-line {
-    padding-right: .08em;
+    margin-left: -.08em;
+    padding-right: .35em;
     padding-left: .08em;
   }
 

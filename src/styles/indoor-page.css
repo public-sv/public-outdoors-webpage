@@ -62,8 +62,10 @@
 .indoor-hero__title-mask {
   display: block;
   overflow: hidden;
-  padding: .05em .1em .13em .03em;
-  margin: -.05em -.1em -.13em -.03em;
+  /* Keep the reveal mask, but leave enough ink overflow for glyphs whose
+     bounds extend beyond their advance width on Linux/Firefox. */
+  padding: .05em .4em .3em .03em;
+  margin: -.05em -.4em -.3em -.03em;
 }
 
 .indoor-hero__title-inner { display: block; }
