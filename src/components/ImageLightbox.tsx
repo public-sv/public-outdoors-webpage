@@ -29,6 +29,7 @@ interface LightboxImageProps
   extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'alt' | 'src'> {
   alt: string
   caption?: string
+  previewSrc?: string
   src: string
   triggerAriaHidden?: boolean
   triggerClassName?: string
@@ -46,6 +47,7 @@ export function ImageLightboxProvider({
   usePageTone('#020404', true, activeImage !== null)
   const closeButton = useRef<HTMLButtonElement>(null)
   const openingTrigger = useRef<HTMLButtonElement | null>(null)
+  const openedAt = useRef(0)
 
   const closeImage = useCallback(() => {
     setActiveImage(null)
@@ -55,6 +57,7 @@ export function ImageLightboxProvider({
   const openImage = useCallback(
     (image: LightboxImageData, trigger: HTMLButtonElement) => {
       openingTrigger.current = trigger
+      openedAt.current = performance.now()
       setActiveImage(image)
     },
     [],
@@ -67,18 +70,21 @@ export function ImageLightboxProvider({
     const previousOverflow = document.body.style.overflow
     const previousInert = appRoot?.inert ?? false
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeImage()
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      closeImage()
     }
 
     document.body.style.overflow = 'hidden'
     if (appRoot) appRoot.inert = true
-    window.addEventListener('keydown', closeOnEscape)
+    window.addEventListener('keydown', closeOnEscape, true)
     closeButton.current?.focus()
 
     return () => {
       document.body.style.overflow = previousOverflow
       if (appRoot) appRoot.inert = previousInert
-      window.removeEventListener('keydown', closeOnEscape)
+      window.removeEventListener('keydown', closeOnEscape, true)
     }
   }, [activeImage, closeImage])
 
@@ -98,7 +104,11 @@ export function ImageLightboxProvider({
               className="image-lightbox__backdrop"
               type="button"
               aria-label="Cerrar imagen"
-              onClick={closeImage}
+              onClick={(event) => {
+                event.stopPropagation()
+                if (performance.now() - openedAt.current < 250) return
+                closeImage()
+              }}
             />
 
             <figure className="image-lightbox__figure">
@@ -127,6 +137,7 @@ export function ImageLightboxProvider({
 export function LightboxImage({
   alt,
   caption,
+  previewSrc,
   src,
   triggerAriaHidden,
   triggerClassName = '',
@@ -146,11 +157,13 @@ export function LightboxImage({
       aria-hidden={triggerAriaHidden}
       aria-label={`Ampliar ${caption ?? alt}`}
       tabIndex={triggerTabIndex}
-      onClick={(event) =>
+      onClick={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
         lightbox.openImage({ alt, caption, src }, event.currentTarget)
-      }
+      }}
     >
-      <img src={src} alt={alt} {...imageProps} />
+      <img src={previewSrc ?? src} alt={alt} {...imageProps} />
     </button>
   )
 }

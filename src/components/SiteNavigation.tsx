@@ -1,8 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import butterfly from '../assets/public-butterfly.svg'
+import { Link, useLocation } from 'react-router-dom'
+import butterflyAsset from '../assets/public-butterfly.svg'
 import { gsap, useGSAP } from '../animation/gsap'
 import { prefersReducedMotion } from '../animation/motion'
+import { assetUrl } from '../lib/assetUrl'
+
+const butterfly = assetUrl(butterflyAsset)
 
 type SiteNavigationProps = {
   revealed: boolean
@@ -10,6 +13,7 @@ type SiteNavigationProps = {
   lightSurface?: boolean
   temporarilyHidden?: boolean
   onContact: () => void
+  reserveSelectionSpace?: boolean
   onMedia: (
     event: React.MouseEvent<HTMLAnchorElement>,
     collectionId: 'indoor' | 'outdoor' | 'innovaciones',
@@ -28,10 +32,11 @@ export function SiteNavigation({
   lightSurface = false,
   temporarilyHidden = false,
   onContact,
+  reserveSelectionSpace = false,
   onMedia,
 }: SiteNavigationProps) {
   const location = useLocation()
-  const navigate = useNavigate()
+  const onHomePage = location.pathname === '/'
   const navigation = useRef<HTMLElement>(null)
   const butterflyButton = useRef<HTMLAnchorElement>(null)
   const butterflyImage = useRef<HTMLImageElement>(null)
@@ -270,6 +275,10 @@ export function SiteNavigation({
         revealed && compact && (menuOpen || butterflyHidden) ? ' is-open' : ''
       }${
         mediaOpen ? ' is-media-open' : ''
+      }${
+        reserveSelectionSpace ? ' site-nav--has-selection' : ''
+      }${
+        location.pathname === '/disponibilidad' ? ' site-nav--availability' : ''
       }`}
       aria-label="Navegación principal"
       aria-hidden={!revealed || temporarilyHidden}
@@ -278,7 +287,7 @@ export function SiteNavigation({
       <a
         className="site-nav__butterfly"
         ref={butterflyButton}
-        href="#hero"
+        href={onHomePage ? '#hero' : '/'}
         role={compact ? 'button' : undefined}
         aria-label={
           compact
@@ -299,7 +308,9 @@ export function SiteNavigation({
             return
           }
 
-          window.dispatchEvent(new Event('public:navigate-home'))
+          if (onHomePage) {
+            window.dispatchEvent(new Event('public:navigate-home'))
+          }
         }}
       >
         <img ref={butterflyImage} src={butterfly} alt="" />
@@ -309,28 +320,30 @@ export function SiteNavigation({
       <div className="site-nav__menu" id={menuId}>
         <a
           className="site-nav__home"
-          href="#hero"
+          href={onHomePage ? '#hero' : '/'}
           aria-label="Volver al inicio"
           tabIndex={revealed && !temporarilyHidden ? 0 : -1}
           onClick={() => {
             setMenuOpen(false)
             setMediaOpen(false)
-            window.dispatchEvent(new Event('public:navigate-home'))
+            if (onHomePage) {
+              window.dispatchEvent(new Event('public:navigate-home'))
+            }
           }}
         >
           Inicio
         </a>
-        <button
-          type="button"
+        <Link
+          className="site-nav__availability-link"
+          to={location.pathname === '/disponibilidad' ? '/' : '/disponibilidad'}
           tabIndex={revealed && !temporarilyHidden ? 0 : -1}
           onClick={() => {
             setMenuOpen(false)
             setMediaOpen(false)
-            onContact()
           }}
         >
-          Contáctanos
-        </button>
+          {location.pathname === '/disponibilidad' ? 'Inicio' : 'Disponibilidad'}
+        </Link>
         <div
           className="site-nav__media"
           onMouseEnter={() => {
@@ -375,8 +388,8 @@ export function SiteNavigation({
             aria-hidden={!mediaOpen}
           >
             {mediaLinks.map(({ id, label }) => (
-              <a
-                href={`#${id}-gallery`}
+              <Link
+                to={`/#${id}-gallery`}
                 tabIndex={revealed && !temporarilyHidden && mediaOpen ? 0 : -1}
                 onClick={(event) => {
                   setMenuOpen(false)
@@ -387,46 +400,21 @@ export function SiteNavigation({
               >
                 <span aria-hidden="true" />
                 {label}
-              </a>
+              </Link>
             ))}
           </div>
         </div>
-        <Link
-          to="/disponibilidad"
+        <button
+          type="button"
           tabIndex={revealed && !temporarilyHidden ? 0 : -1}
-          onClick={(event) => {
+          onClick={() => {
             setMenuOpen(false)
             setMediaOpen(false)
-
-            if (
-              event.button !== 0 ||
-              event.metaKey ||
-              event.ctrlKey ||
-              event.shiftKey ||
-              event.altKey
-            ) {
-              return
-            }
-
-            event.preventDefault()
-            const sourceBounds = event.currentTarget.getBoundingClientRect()
-
-            navigate('/disponibilidad', {
-              state: {
-                backgroundLocation: location,
-                backgroundScrollY: window.scrollY,
-                transitionOrigin: {
-                  x: sourceBounds.x,
-                  y: sourceBounds.y,
-                  width: sourceBounds.width,
-                  height: sourceBounds.height,
-                },
-              },
-            })
+            onContact()
           }}
         >
-          Disponibilidad
-        </Link>
+          Contáctanos
+        </button>
       </div>
     </nav>
   )

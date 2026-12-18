@@ -1,5 +1,8 @@
-import butterflyLogo from '../assets/public-butterfly.svg'
+import butterflyLogoAsset from '../assets/public-butterfly.svg'
 import { Link } from 'react-router-dom'
+import { assetUrl } from '../lib/assetUrl'
+
+const butterflyLogo = assetUrl(butterflyLogoAsset)
 
 export function SiteFooter({ onContact }: { onContact: () => void }) {
   return (
@@ -11,20 +14,10 @@ export function SiteFooter({ onContact }: { onContact: () => void }) {
           <span className="site-footer__location">El Salvador</span>
         </div>
         <nav className="site-footer__links" aria-label="Enlaces del pie de página">
-          <a
-            href="#hero"
-            onClick={() => window.dispatchEvent(new Event('public:navigate-home'))}
-          >
-            Inicio
-          </a>
-          <a
-            href="#indoor-gallery"
-            onClick={() => window.dispatchEvent(new Event('public:navigate-to-media'))}
-          >
-            Medios
-          </a>
-          <a href="#team">Equipo</a>
-          <a href="#history">Historia</a>
+          <Link to="/#hero">Inicio</Link>
+          <Link to="/#medios">Medios</Link>
+          <Link to="/#team">Equipo</Link>
+          <Link to="/#history">Historia</Link>
           <Link to="/disponibilidad">Disponibilidad</Link>
           <button type="button" onClick={onContact} aria-haspopup="dialog">
             Contacto

@@ -16,11 +16,31 @@ type AmbientRuntime = {
   consumed: boolean
 }
 
+type AvailabilityType = 'indoor' | 'outdoor' | 'innovations'
+
+interface AvailabilityOpenOrigin {
+  scrollY: number
+  bounds: {
+    x: number
+    y: number
+    top: number
+    width: number
+    height: number
+  }
+}
+
 const ambientRuntimes = new WeakMap<HTMLElement, AmbientRuntime>()
 
-export function GalleryScene() {
+interface GallerySceneProps {
+  onContact: () => void
+}
+
+export function GalleryScene({ onContact }: GallerySceneProps) {
   const section = useRef<HTMLElement>(null)
   const galleryAmbient = useRef<HTMLDivElement>(null)
+  const availabilityOpenOrigins = useRef<
+    Partial<Record<AvailabilityType, AvailabilityOpenOrigin>>
+  >({})
   const carouselRefs = useRef<
     Partial<Record<ProjectCollection['id'], HTMLDivElement>>
   >({})
@@ -43,6 +63,16 @@ export function GalleryScene() {
       window.removeEventListener('public:restore-gallery-rails', restoreRails)
     }
   }, [])
+
+  useEffect(() => {
+    if (railRevision === 0) return
+
+    const frame = window.requestAnimationFrame(() => {
+      window.dispatchEvent(new Event('public:gallery-rails-restored'))
+    })
+
+    return () => window.cancelAnimationFrame(frame)
+  }, [railRevision])
 
   const { contextSafe } = useGSAP(
     (_context, contextSafe) => {
@@ -1019,36 +1049,9 @@ export function GalleryScene() {
     })
   }
 
-  const openAvailability = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey
-    ) {
-      return
-    }
-
-    event.preventDefault()
-    const sourceBounds = event.currentTarget.getBoundingClientRect()
-
-    navigate('/disponibilidad', {
-      state: {
-        backgroundLocation: location,
-        backgroundScrollY: window.scrollY,
-        transitionOrigin: {
-          x: sourceBounds.x,
-          y: sourceBounds.y,
-          width: sourceBounds.width,
-          height: sourceBounds.height,
-        },
-      },
-    })
-  }
-
-  const openInnovationShowcase = (
+  const openAvailability = (
     event: React.MouseEvent<HTMLAnchorElement>,
+    availabilityType: AvailabilityType,
   ) => {
     if (
       event.button !== 0 ||
@@ -1061,12 +1064,28 @@ export function GalleryScene() {
     }
 
     event.preventDefault()
-    const sourceBounds = event.currentTarget.getBoundingClientRect()
+    const currentBounds = event.currentTarget.getBoundingClientRect()
+    const rememberedOrigin = availabilityOpenOrigins.current[availabilityType]
+    const sourceBounds = rememberedOrigin?.bounds ?? {
+      x: currentBounds.x,
+      y: currentBounds.y,
+      top: currentBounds.top,
+      width: currentBounds.width,
+      height: currentBounds.height,
+    }
+    delete availabilityOpenOrigins.current[availabilityType]
 
-    navigate('/innovaciones#imagina-tu-marca', {
+    navigate(`/disponibilidad?catalog=media-type&type=${availabilityType}`, {
       state: {
+        availabilityOverlay: true,
         backgroundLocation: location,
-        backgroundScrollY: window.scrollY,
+        backgroundScrollY: rememberedOrigin?.scrollY ?? window.scrollY,
+        backgroundAnchor: {
+          collectionId: availabilityType === 'innovations'
+            ? 'innovaciones'
+            : availabilityType,
+          top: sourceBounds.top,
+        },
         transitionOrigin: {
           x: sourceBounds.x,
           y: sourceBounds.y,
@@ -1075,11 +1094,33 @@ export function GalleryScene() {
         },
       },
     })
+  }
+
+  const rememberAvailabilityOrigin = (
+    event: React.PointerEvent<HTMLAnchorElement>,
+    availabilityType: AvailabilityType,
+  ) => {
+    const bounds = event.currentTarget.getBoundingClientRect()
+
+    availabilityOpenOrigins.current[availabilityType] = {
+      scrollY: window.scrollY,
+      bounds: {
+        x: bounds.x,
+        y: bounds.y,
+        top: bounds.top,
+        width: bounds.width,
+        height: bounds.height,
+      },
+    }
   }
 
   const renderHeadingActions = (
     collection: (typeof projectCollections)[number],
   ) => {
+    const availabilityType = collection.id === 'innovaciones'
+      ? 'innovations'
+      : collection.id
+
     return (
       <div className="collection-heading__actions">
         <Link
@@ -1104,15 +1145,39 @@ export function GalleryScene() {
           </svg>
         </Link>
 
-        {collection.id === 'innovaciones' ? (
-          <Link
-            className="collection-heading__availability"
-            to="/innovaciones#imagina-tu-marca"
-            onClick={openInnovationShowcase}
+        <Link
+          className="collection-heading__availability"
+          to={`/disponibilidad?catalog=media-type&type=${availabilityType}`}
+          onClick={(event) => openAvailability(event, availabilityType)}
+          onPointerDownCapture={(event) =>
+            rememberAvailabilityOrigin(event, availabilityType)
+          }
+          onPointerEnter={handleCtaPointerEnter}
+          onPointerLeave={handleCtaPointerLeave}
+          onFocus={handleCtaFocus}
+          onBlur={handleCtaBlur}
+          aria-label={`Ver disponibilidad de medios ${collection.label}`}
+        >
+          <span className="collection-heading__fluid" aria-hidden="true">
+            <i className="collection-heading__fluid-wave" />
+            <i className="collection-heading__fluid-wave" />
+            <i className="collection-heading__fluid-wave" />
+          </span>
+          <span className="collection-heading__availability-label">
+            Ver disponibilidad
+          </span>
+        </Link>
+
+        {collection.id === 'innovaciones' && (
+          <button
+            className="collection-heading__availability collection-heading__contact"
+            type="button"
+            onClick={onContact}
             onPointerEnter={handleCtaPointerEnter}
             onPointerLeave={handleCtaPointerLeave}
             onFocus={handleCtaFocus}
             onBlur={handleCtaBlur}
+            aria-label="Contáctanos para crear una innovación a la medida"
           >
             <span className="collection-heading__fluid" aria-hidden="true">
               <i className="collection-heading__fluid-wave" />
@@ -1120,29 +1185,9 @@ export function GalleryScene() {
               <i className="collection-heading__fluid-wave" />
             </span>
             <span className="collection-heading__availability-label">
-              Imagina tu marca aquí
+              Cuéntanos tu idea
             </span>
-          </Link>
-        ) : (
-          <Link
-            className="collection-heading__availability"
-            to="/disponibilidad"
-            onClick={openAvailability}
-            onPointerEnter={handleCtaPointerEnter}
-            onPointerLeave={handleCtaPointerLeave}
-            onFocus={handleCtaFocus}
-            onBlur={handleCtaBlur}
-            aria-label={`Ver disponibilidad de medios ${collection.label}`}
-          >
-            <span className="collection-heading__fluid" aria-hidden="true">
-              <i className="collection-heading__fluid-wave" />
-              <i className="collection-heading__fluid-wave" />
-              <i className="collection-heading__fluid-wave" />
-            </span>
-            <span className="collection-heading__availability-label">
-              Ver disponibilidad
-            </span>
-          </Link>
+          </button>
         )}
       </div>
     )
@@ -1213,7 +1258,7 @@ export function GalleryScene() {
 
   return (
     <section className="project-grid-section" ref={section}>
-      <header className="grid-heading" data-scene-id="gallery-intro">
+      <header id="medios" className="grid-heading" data-scene-id="gallery-intro">
         <h2 aria-label="Donde las ideas se vuelven visibles.">
           <span className="grid-heading__line">
             <span>Donde tus ideas</span>
